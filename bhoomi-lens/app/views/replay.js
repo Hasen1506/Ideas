@@ -39,7 +39,7 @@ export async function replayView(el) {
     const n = rounds.length;
     el.innerHTML = html`<div class="pad stack" style="padding-block:26px"><h1>You got ${g.you} of ${n}. The ranking got ${g.model}.</h1>
       <p class="lead">Guessing blind would get about ${Math.round(n / 4)}.</p>
-      <p>${g.you >= g.model ? "Your eye did at least as well as the ranking. Trust it when you look at the 2026 photos." : "The ranking had one advantage: it knew how many roofs each place had added since 2017."} Over 1,242 rounds like these, the ranking picks the winner 75 times in 100. Eight rounds is a small sample, so take the score lightly.</p>
+      <p>${g.you >= g.model ? "Your eye did at least as well as the ranking this time." : "The ranking had one advantage: it knew how many roofs each place had added since 2017."} These rounds were chosen to have one clear winner, so real choices are harder. Over 1,211 rounds built the same way the simplest ranking, most new roofs lately, picks the winner 77 times in 100.</p>
       <p>What carries over: scattered roofs with new roads between them tend to fill in. Dense places have no room, and empty ones need a reason first.</p>
       <a class="btn go wide" href="#next">Look at today's places</a><button class="btn wide" id="again">Play again</button><p class="credit">${CREDIT}</p></div>`.s;
     $("#again", el).onclick = () => { g = { ...fresh(), n }; save(); ask(); };

@@ -34,11 +34,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/configure-pages@v5
       - name: Prepare public app
         run: |
+          # Street rates are cut into one small file per registration office, so
+          # the public app needs no server. The checks stop a bad build here.
+          node bhoomi-lens/scripts/build_streets.mjs
+          node --test bhoomi-lens/tests/next.test.mjs
           mkdir -p _site/bhoomi-lens/data
-          cp -a bhoomi-lens/index.html bhoomi-lens/README.md bhoomi-lens/css bhoomi-lens/js bhoomi-lens/vendor bhoomi-lens/docs _site/bhoomi-lens/
+          cd bhoomi-lens
+          cp -a index.html atlas.html manifest.webmanifest app css js vendor docs README.md ../_site/bhoomi-lens/
+          sed "s/const VERSION = \"dev\"/const VERSION = \"$(git rev-parse --short HEAD)\"/" sw.js > ../_site/bhoomi-lens/sw.js
+          cp -a data/next data/streets ../_site/bhoomi-lens/data/
+          cd ..
           cp bhoomi-lens/data/*.js _site/bhoomi-lens/data/
           printf '{"commit":"%s"}\n' "$(git rev-parse HEAD)" > _site/bhoomi-lens/version.json
           printf '%s\n' '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=bhoomi-lens/"><title>Bhoomi Lens</title><a href="bhoomi-lens/">Open Bhoomi Lens</a>' > _site/index.html

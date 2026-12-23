@@ -29,13 +29,16 @@ async function base(land) {
   } catch { return { style: plain(land), online: false }; } finally { clearTimeout(t); }
 }
 
+let seen = null; // the map opens again where it was left
+
 export async function mapView(el) {
   el.innerHTML = html`<h1 class="vh">Map of building and projects</h1><div id="map"><p class="pad" style="padding-top:26px">Drawing the map...</p><ul class="mapkey" id="pkey" hidden><li><i style="background:#261a63"></i>Open</li><li><i style="background:#6b5fc0"></i>Being built</li><li><i style="background:#fff"></i>Nothing built</li><li><i style="background:#c81e4a"></i>Stuck or dropped</li></ul></div>
     <div class="maptop"><div class="row" role="group" aria-label="Show on the map"><button class="btn" data-l="cells" aria-pressed="true">New roofs</button><button class="btn" data-l="rank" aria-pressed="true">Top places</button><button class="btn" data-l="proj" aria-pressed="false">Projects</button></div><p class="dates" id="dates">New roofs: June 2016 to June 2023. Projects: checked 24 Oct 2026.</p></div>
     <div class="mapcard" id="card" hidden></div>`.s;
   el.addEventListener("shown", () => start(el).catch((e) => {
     console.error(e);
-    $("#map", el).innerHTML = html`<div class="pad stack" style="padding-top:90px"><h2>The map can't draw on this phone</h2><p>It needs a graphics feature that is switched off here. The lists hold the same places.</p><div class="row"><a class="btn go" href="#next">Places</a><a class="btn" href="#promises">Projects</a></div></div>`.s;
+    const net = /fetch|import|load|json: \d/i.test(e.message);
+    $("#map", el).innerHTML = net ? html`<div class="pad stack" style="padding-top:150px"><h2>The map did not load</h2><p>The connection may have dropped. The lists hold the same places.</p><div class="row"><a class="btn go" href="#next">Places</a><a class="btn" href="#promises">Projects</a></div></div>`.s : html`<div class="pad stack" style="padding-top:90px"><h2>The map can't draw on this phone</h2><p>It needs a graphics feature that is switched off here. The lists hold the same places.</p><div class="row"><a class="btn go" href="#next">Places</a><a class="btn" href="#promises">Projects</a></div></div>`.s;
   }), { once: true });
 }
 
@@ -46,8 +49,9 @@ async function start(el) {
   $("#dates", el).textContent += online ? ` Streets: ${built ? `built ${day(built)}` : "live, date not given"}.` : " Streets: not loaded, so this is a plain outline.";
   const box = $("#map", el); if (!box?.isConnected) return;
   box.innerHTML = "";
-  const m = new ml.Map({ container: box, style, bounds: [[68, 7], [97.4, 36]], fitBoundsOptions: { padding: { top: 70, bottom: 20, left: 6, right: 6 } }, attributionControl: { compact: true, customAttribution: "Google Open Buildings, CC BY 4.0" }, dragRotate: false, maxZoom: 15 });
+  const m = new ml.Map({ container: box, style, ...(seen || { bounds: [[68, 7], [97.4, 36]], fitBoundsOptions: { padding: { top: 120, bottom: 20, left: 6, right: 6 } } }), attributionControl: { compact: true, customAttribution: "Google Open Buildings, CC BY 4.0" }, dragRotate: false, maxZoom: 15 });
   m.touchZoomRotate.disableRotation();
+  m.on("moveend", () => { seen = { center: m.getCenter(), zoom: m.getZoom() }; });
   addEventListener("hashchange", () => m.remove(), { once: true });
   m.addControl(new ml.NavigationControl({ showCompass: false }), "bottom-right");
   const add = () => {
@@ -64,10 +68,19 @@ async function start(el) {
   };
   if (m.isStyleLoaded()) add(); m.on("load", add); m.on("styledata", () => m.isStyleLoaded() && add());
   if (!online) for (const [n, x, y, z] of land.cities) {
-    const s = document.createElement("span"); s.className = "city"; s.textContent = n; s.dataset.z = z;
+    const s = document.createElement("span"); s.className = "city"; s.textContent = n; s.dataset.z = z; if (n === "Bengaluru") s.classList.add("rt");
     new ml.Marker({ element: s, anchor: n === "Bengaluru" ? "right" : "left", offset: [n === "Bengaluru" ? -5 : 7, 0] }).setLngLat([x, y]).addTo(m);
   }
-  const zoomed = () => box.querySelectorAll(".city").forEach((c) => { c.hidden = m.getZoom() < +c.dataset.z; });
+  if (!online) { // nearby town names, drawn only when zoomed in
+    let pins = [];
+    m.on("moveend", async () => {
+      pins.forEach((k) => k.remove()); pins = [];
+      if (m.getZoom() < 7.5) return;
+      const b = m.getBounds(), T = (await next("towns")).places.filter((t) => b.contains([t.x, t.y])).sort((p, q) => q.b.at(-1) - p.b.at(-1)).slice(0, 14);
+      for (const t of T) { const s = document.createElement("span"); s.className = "city town"; s.textContent = t.n; pins.push(new ml.Marker({ element: s, anchor: "left", offset: [7, 0] }).setLngLat([t.x, t.y]).addTo(m)); }
+    });
+  }
+  const zoomed = () => box.querySelectorAll(".city:not(.town)").forEach((c) => { c.hidden = m.getZoom() < +c.dataset.z || m.getZoom() >= 7.5; });
   m.on("zoom", zoomed); zoomed();
 
   const card = $("#card", el);

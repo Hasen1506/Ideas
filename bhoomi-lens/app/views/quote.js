@@ -1,16 +1,18 @@
 import { $, $$, html, raw, esc, rupee, big, times, n0, day, plural } from "../lib/util.js";
 import { streets, store } from "../lib/data.js";
 import { queryKeys, score, spell, sound } from "../lib/sound.js";
-import { AREA, AREA_NAME, money, perSqft, fees, rank, verdict, parseMessage, ASKED } from "../lib/quote.js";
+import { AREA, AREA_NAME, plotSize, money, perSqft, fees, rank, verdict, parseMessage, ASKED } from "../lib/quote.js";
 import { icon } from "./parts.js";
 import { openTable } from "./table.js";
 
-const fresh = () => ({ price: "", unit: "total", area: "", areaUnit: "sqft", village: null, street: null, place: "", other: "", outside: false });
+const fresh = () => ({ price: "", unit: "total", area: "", areaUnit: "sqft", otherUnit: "sqft", village: null, street: null, place: "", other: "", outside: false });
 let q = { ...fresh(), ...store.get("quote", {}) };
 const save = () => store.set("quote", q);
 
 const KIND = { R: "House site area", C: "Shops area", M: "Mixed use area", I: "Industrial area", L: "New layout", U: "New layout, not approved", G: "Government land", O: "Other" };
-export const nameOf = (v) => v.english || spell(v.name);
+/* Towns people know by a spelling the registers never give. */
+const KNOWN = { "ஓசூர்": "Hosur", "கூடுவாஞ்சேரி": "Guduvanchery", "பூந்தமல்லி": "Poonamallee", "திருச்சிராப்பள்ளி": "Tiruchirappalli", "தூத்துக்குடி": "Thoothukudi", "ஸ்ரீபெரும்புதூர்": "Sriperumbudur" };
+export const nameOf = (v) => KNOWN[v.name.trim()] || v.english || spell(v.name);
 
 let index;
 export async function villages() {
@@ -30,13 +32,14 @@ export function findVillages(list, text, limit = 8) {
   for (const v of list) {
     let s = 0;
     for (const k of v.key.split(" / ")) s = Math.max(s, score(keys, k));
+    if (nameOf(v).toLowerCase() === text.trim().toLowerCase()) s += 1;
     if (s > 0.4) hits.push([s + Math.min(v.streets, 400) / 4000, v]);
   }
   return hits.sort((a, b) => b[0] - a[0]).slice(0, limit).map((h) => h[1]);
 }
 
 const asks = () => {
-  const area = Number(String(q.area).replace(/,/g, "")) * (AREA[q.areaUnit] || 1);
+  const s = plotSize(q.area), area = s ? s.size * AREA[s.unit || q.areaUnit] : 0;
   const price = money(q.price);
   return { area: area > 0 ? area : 0, price, ask: perSqft(price, q.unit, area) };
 };
@@ -64,9 +67,11 @@ export async function quoteView(el, arg) {
   }
   form(el);
 }
+const elsewhere = () => perSqft(money(q.other), q.otherUnit || "sqft") || 0;
 const pick = (v) => ({ office: v.office, id: v.id, name: v.name, english: v.english, district: v.district, median: v.median, streets: v.streets, since17: v.since17, since23: v.since23, officeName: v.officeName });
 
-function form(el) {
+const stale = (el) => { const a = $("#answer", el); if (a) a.innerHTML = ""; };
+function form(el, quiet) {
   el.innerHTML = html`
     <div class="pad" style="padding-top:26px">
       <h1>What did they quote you?</h1>
@@ -77,11 +82,11 @@ function form(el) {
       <details class="paste"><summary class="link">Paste the broker's message</summary>
         <label class="vh" for="msg">Broker's message</label>
         <textarea id="msg" rows="4" placeholder="DTCP plots at Guduvanchery, 1200 sqft, 45 lakhs"></textarea>
-        <div class="row" style="margin-top:8px"><button class="btn" type="button" id="readMsg">Fill the form from it</button><span class="small soft">Read on your phone, not sent anywhere.</span></div>
+        <div class="row" style="margin-top:8px"><button class="btn" type="button" id="readMsg">Fill the form from it</button><span class="small soft">Read on your phone, not sent anywhere.</span></div><p class="small" id="found" role="status" style="font-weight:700;margin-top:6px"></p>
       </details>
       <div class="two">
         <div class="field"><label for="price">Price</label><input id="price" inputmode="text" autocomplete="off" placeholder="45 lakh" value="${q.price}"></div>
-        <div class="field"><label for="unit">For</label><div class="sel"><select id="unit">${[["total", "the whole plot"], ["sqft", "1 sq ft"], ["cent", "1 cent"], ["ground", "1 ground"], ["sqyd", "1 sq yard"], ["sqm", "1 sq m"]].map(([k, l]) => html`<option value="${k}" ${raw(q.unit === k ? "selected" : "")}>${l}</option>`)}</select></div></div>
+        <div class="field"><label for="unit">For</label><div class="sel"><select id="unit">${[["total", "whole plot"], ["sqft", "1 sq ft"], ["cent", "1 cent"], ["ground", "1 ground"], ["acre", "1 acre"], ["sqyd", "1 sq yard"], ["sqm", "1 sq m"]].map(([k, l]) => html`<option value="${k}" ${raw(q.unit === k ? "selected" : "")}>${l}</option>`)}</select></div></div>
         <div class="field"><label for="area">Plot size</label><input id="area" inputmode="decimal" autocomplete="off" placeholder="1200" value="${q.area}"></div>
         <div class="field"><label for="areaUnit">In</label><div class="sel"><select id="areaUnit">${Object.entries(AREA_NAME).map(([k, l]) => html`<option value="${k}" ${raw(q.areaUnit === k ? "selected" : "")}>${l}</option>`)}</select></div></div>
       </div>
@@ -93,40 +98,47 @@ function form(el) {
     <div id="answer"></div>`.s;
 
   const sync = () => {
+    const was = JSON.stringify([q.price, q.unit, q.area, q.areaUnit]);
     q.price = $("#price", el).value; q.unit = $("#unit", el).value; q.area = $("#area", el).value; q.areaUnit = $("#areaUnit", el).value;
-    const { ask, area } = asks();
-    $("#unitNote", el).textContent = ask ? `That is ${rupee(ask)} a sq ft${q.areaUnit !== "sqft" && area ? `, on ${n0(area)} sq ft` : ""}.` : "";
+    const typed = plotSize(q.area); if (typed?.unit && typed.unit !== q.areaUnit) { q.areaUnit = typed.unit; $("#areaUnit", el).value = typed.unit; }
+    if (JSON.stringify([q.price, q.unit, q.area, q.areaUnit]) !== was) stale(el);
+    const { ask, area, price } = asks();
+    $("#unitNote", el).textContent = price && ask ? `${big(price)} for ${{ total: "the whole plot", sqft: "each sq ft", cent: "each cent", ground: "each ground", acre: "each acre", sqyd: "each sq yard", sqm: "each sq m" }[q.unit]}. That is ${rupee(ask)} a sq ft${area && q.areaUnit !== "sqft" ? `, on ${n0(area)} sq ft` : ""}.` : q.price && !price ? "That price isn't clear. Write it like 45 lakh, 1.2 crore or 4200." : "";
     save();
   };
   for (const id of ["price", "unit", "area", "areaUnit"]) $("#" + id, el).addEventListener("input", sync);
   sync();
   where(el);
   $("#readMsg", el).onclick = async () => {
-    const m = parseMessage($("#msg", el).value);
+    const text = $("#msg", el).value, m = parseMessage(text);
+    q = fresh(); // nothing from the last plot may carry over
     if (m.price) { q.price = m.price >= 1e5 ? big(m.price).replace("₹", "") : n0(m.price); q.unit = m.unit; }
     if (m.area) { q.area = String(m.area); q.areaUnit = m.areaUnit; }
     if (m.place) { q.place = m.place; q.village = null; q.street = null; }
-    save(); form(el);
+    save(); form(el, true);
+    $(".paste", el).open = true; $("#msg", el).value = text;
+    const need = [!m.price && "the price", !m.area && (m.unit === "total" || !m.price) && "the plot size", !m.place && "the place"].filter(Boolean);
     const got = [m.price && "price", m.area && "plot size", m.place && "place"].filter(Boolean);
-    $("#formErr", el).textContent = got.length ? `Found the ${got.join(", ").replace(/, ([^,]*)$/, " and $1")}. Please check them.` : "No price, size or place was clear in that message. Please type them in.";
+    $("#found", el).textContent = got.length ? `Found the ${got.join(", ").replace(/, ([^,]*)$/, " and $1")}. Please check ${got.length > 1 ? "them" : "it"}.${need.length ? ` Still needed: ${need.join(", ").replace(/, ([^,]*)$/, " and $1")}.` : ""}${m.sizes ? ` Sizes run from ${n0(m.sizes[0])} to ${n0(m.sizes[1])} sq ft, so type yours.` : ""}` : "No price, size or place was clear in that message. Please type them in.";
   };
   $("#quoteForm", el).onsubmit = (e) => {
     e.preventDefault(); sync();
     const { price, ask } = asks(), err = $("#formErr", el);
-    err.textContent = !price ? "Enter the price first, like 45 lakh or 4200." : !ask ? "Enter the plot size, so the price can be worked out per sq ft." : !q.village && !(q.outside && money(q.other)) ? (q.outside ? "Enter the official rate from your state's site." : "Choose the village or town from the list.") : "";
+    err.textContent = !price ? "Enter the price first, like 45 lakh or 4200." : ask && ask < 10 ? `${rupee(ask)} a sq ft is too low to be right. Check the price and the plot size.` : ask > 1e6 ? `${rupee(ask)} a sq ft is too high to be right. Check the price and the plot size.` : !ask ? "Enter the plot size, so the price can be worked out per sq ft." : !q.village && !(q.outside && elsewhere()) ? (q.outside ? "Enter the official rate from your state's site." : "Choose the village or town from the list.") : "";
     if (!err.textContent) answer(el);
   };
   const { ask } = asks();
-  if (ask && (q.village || (q.outside && money(q.other)))) answer(el, true);
+  if (!quiet && ask >= 10 && (q.village || (q.outside && elsewhere()))) answer(el, true);
 }
 
 async function where(el) {
   const box = $("#where", el);
   if (q.outside) {
-    box.innerHTML = html`<div class="field"><label for="other">Official rate there, ₹ per sq ft</label><input id="other" inputmode="decimal" value="${q.other}" placeholder="2100">
+    box.innerHTML = html`<div class="two"><div class="field"><label for="other">Official rate there</label><input id="other" value="${q.other}" placeholder="2100"></div><div class="field"><label for="otherUnit">₹ for</label><div class="sel"><select id="otherUnit">${[["sqft", "1 sq ft"], ["sqm", "1 sq m"], ["sqyd", "1 sq yard"]].map(([k, l]) => html`<option value="${k}" ${raw(q.otherUnit === k ? "selected" : "")}>${l}</option>`)}</select></div></div></div><div>
       <p class="small soft" style="margin-top:6px">Look it up on your state's registration site. It is called the circle rate, ready reckoner rate, guidance value or jantri.</p></div>
       <button class="link" type="button" id="inTN">The plot is in Tamil Nadu</button>`.s;
-    $("#other", box).oninput = (e) => { q.other = e.target.value; save(); };
+    $("#other", box).oninput = (e) => { q.other = e.target.value; save(); stale(el); };
+    $("#otherUnit", box).onchange = (e) => { q.otherUnit = e.target.value; save(); stale(el); };
     $("#inTN", box).onclick = () => { q.outside = false; save(); where(el); };
     return;
   }
@@ -134,12 +146,12 @@ async function where(el) {
     const v = q.village;
     box.innerHTML = html`<div class="chosen"><div><b>${nameOf(v)}</b> <span class="soft">${v.name}</span><br><span class="small">${v.district} district, ${plural(v.streets, "street")} on record</span></div><button type="button" class="link" id="change">Change</button></div>
       <div class="field"><label for="street">Street or layout, if you know it</label><input id="street" autocomplete="off" value="${q.street ? q.street.label : ""}" placeholder="Gandhi Nagar 2nd street"></div><ul class="hits" id="streetHits"></ul>`.s;
-    $("#change", box).onclick = () => { q.village = null; q.street = null; save(); where(el); };
+    $("#change", box).onclick = () => { q.village = null; q.street = null; save(); stale(el); where(el); };
     const rows = (await streets(v.office)).villages[v.id];
     const keys = rows.map((r) => sound(r[0]));
     const inp = $("#street", box), hits = $("#streetHits", box);
     inp.oninput = () => {
-      q.street = null; save();
+      q.street = null; save(); stale(el);
       const k = queryKeys(inp.value);
       const found = k.length ? rows.map((r, i) => [score(k, keys[i]), i]).filter((x) => x[0] > 0.35).sort((a, b) => b[0] - a[0]).slice(0, 7) : [];
       hits.innerHTML = (found.length || !k.length ? html`${found.map(([, i]) => html`<li><button type="button" data-i="${i}"><span><b>${rows[i][0]}</b><br><span class="small soft">${KIND[rows[i][2]]}</span></span><span class="num">${rupee(rows[i][1])}</span></button></li>`)}` : html`<li class="small" style="padding-block:10px">No street by that name here. The check will use the whole village instead.</li>`).s;
@@ -203,7 +215,7 @@ function staff({ ask, official, rates, label }) {
 async function answer(el, quiet) {
   const box = $("#answer", el), { ask, area } = asks();
   let rates = [], official, label;
-  if (q.outside) { official = money(q.other); label = "Official rate"; }
+  if (q.outside) { official = elsewhere(); label = "Official rate"; }
   else {
     try {
       const rows = (await streets(q.village.office)).villages[q.village.id];

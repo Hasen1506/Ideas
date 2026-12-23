@@ -6,7 +6,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { money, perSqft, fees, rank, verdict, parseMessage, ASKED, AREA } from "../app/lib/quote.js";
+import { money, perSqft, fees, rank, verdict, parseMessage, plotSize, ASKED, AREA } from "../app/lib/quote.js";
+import { caseOf } from "../app/lib/case.js";
+import { km } from "../app/lib/util.js";
 import { askedRange } from "../scripts/asked_range.mjs";
 import { queryKeys, score, sound } from "../app/lib/sound.js";
 
@@ -16,7 +18,9 @@ const places = read("data/next/places.json"), projects = read("data/next/project
 
 test("prices are read the way brokers write them", () => {
   assert.equal(money("45 lakh"), 45e5); assert.equal(money("45L"), 45e5); assert.equal(money("1.2 cr"), 1.2e7);
-  assert.equal(money("₹4,200"), 4200); assert.equal(money(""), null); assert.equal(money("call me"), null);
+  assert.equal(money("₹4,200"), 4200); assert.equal(money("1 crore 20 lakh"), 1.2e7); assert.equal(money(".5 cr"), 5e6); assert.equal(money("45 lkh"), 45e5); assert.equal(money("45 லட்சம்"), 45e5); assert.equal(money("45 to 50 lakhs"), 45e5);
+  for (const bad of ["", "call me", "-5 lakh", "0", "12 xyz"]) assert.equal(money(bad), null, bad); // half a price is worse than none
+  assert.deepEqual(plotSize("1200 sqft"), { size: 1200, unit: "sqft" }); assert.deepEqual(plotSize("30x40"), { size: 1200, unit: "sqft" }); assert.equal(plotSize("big"), null);
   assert.equal(perSqft(45e5, "total", 1200), 3750);
   assert.ok(Math.abs(perSqft(5e5, "cent") - 5e5 / 435.6) < 1e-9);
   assert.equal(perSqft(100, "total", 0), null);
@@ -37,6 +41,10 @@ test("a pasted broker message fills price, size and place", () => {
   assert.equal(m.price, 45e5); assert.equal(m.area, 1200); assert.equal(m.unit, "total"); assert.match(m.place, /^Guduvanchery/);
   const n = parseMessage("30x40 plot near Hosur Rs 2,800 per sqft");
   assert.equal(n.area, 1200); assert.equal(n.unit, "sqft"); assert.equal(n.price, 2800);
+  const c = parseMessage("3 cents plot Coimbatore Saravanampatti price 12 lakh/cent");
+  assert.equal(c.unit, "cent"); assert.equal(c.areaUnit, "cent"); assert.equal(c.place, "Coimbatore Saravanampatti");
+  assert.equal(parseMessage("2 acres land near Hosur 45 lakhs per acre").unit, "acre");
+  assert.deepEqual(parseMessage("600 to 2400 sqft plots in Oragadam @ 3750").sizes, [600, 2400]);
 });
 test("Tamil and English spellings of a place meet", () => {
   for (const [a, b] of [["Sithalapakkam", "சித்தாலப்பாக்கம்"], ["Hosur", "ஓசூர்"], ["Guduvanchery", "கூடுவாஞ்சேரி"], ["Tambaram", "தாம்பரம்"], ["Oragadam", "ஒரகடம்"], ["Madurai", "மதுரை"]])
@@ -72,8 +80,23 @@ test("every ranked place has its photos, detail file and a full year series", ()
     for (const f of [p.img.a, p.img.b, `data/next/p/${p.id}.json`]) assert.ok(fs.existsSync(path.join(ROOT, f)), `${f} is missing`);
     assert.ok(p.img.da < "2019" && p.img.db >= "2026", `${p.id} photo dates`);
   }
-  const by = [...places.places].sort((a, b) => a.r.most - b.r.most);
-  by.forEach((p, i) => assert.ok(!i || p.g <= by[i - 1].g, "the ranking is new roofs since 2020, largest first"));
+  for (const lens of ["most", "start"]) {
+    const by = places.places.filter((p) => p.r[lens]).sort((a, b) => a.r[lens] - b.r[lens]);
+    assert.ok(by.length >= 50); if (lens === "most") by.forEach((p, i) => assert.ok(!i || p.o <= by[i - 1].o, "strongest tested odds first"));
+  }
+});
+test("the six answers match the evidence, and four of them alone set the odds", () => {
+  const near = (p) => projects.map((q) => ({ q, d: Math.min(...q.line.map((c) => km([p.x, p.y], c)), 9999) })).filter((o) => o.d <= 15).sort((a, b) => a.d - b.d);
+  let unknown = 0;
+  for (const p of places.places) {
+    const x = read(`data/next/p/${p.id}.json`), c = caseOf(p, x, near(p), places.years);
+    assert.equal(c.q.length, 6); assert.equal(c.against, p.no, `${p.id} list and page disagree`);
+    assert.equal(x.case.four.length, 4); assert.ok(Math.abs(x.case.g2 - p.g) <= 1);
+    if (!x.rates) { assert.equal(c.q[2].state, "unknown", `${p.id} has no rate, so its price must read as not known`); unknown++; }
+    for (const q of c.q) assert.doesNotMatch(q.head + q.text, /undefined|NaN|null/, p.id);
+    for (const s of [...c.clash, c.against, ...c.change]) assert.doesNotMatch(s, /undefined|NaN|null/, p.id);
+  }
+  assert.ok(unknown > 200);
 });
 test("projects carry a state on the ground, a date and a source", () => {
   assert.equal(projects.length, 186);
@@ -82,7 +105,7 @@ test("projects carry a state on the ground, a date and a source", () => {
     assert.match(p.asof, /^2026-\d\d-\d\d$/); assert.match(p.u, /^https?:\/\//); assert.ok(p.line.length); assert.ok(ground[p.id].st.length);
   }
   const g = Object.values(ground).filter((x) => x.near != null), beat = (ss) => projects.filter((p) => ss.includes(p.s) && ground[p.id].near > ground[p.id].ring).length;
-  assert.equal(g.length, 51); assert.equal(beat(["open", "part"]), 22); assert.equal(beat(["build"]), 6); assert.equal(beat(["paper", "stuck", "dropped"]), 3); // quoted on the Promises screen
+  assert.equal(g.length, 51); assert.equal(beat(["open", "part"]), 23); assert.equal(beat(["build"]), 6); assert.equal(beat(["paper", "stuck", "dropped"]), 3); // quoted on the Promises screen
 });
 test("replay rounds have one clear winner and all their photos", () => {
   const { rounds } = read("data/next/replay.json");

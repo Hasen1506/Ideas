@@ -26,7 +26,8 @@ export function openTable(c) {
   box.setAttribute("aria-label", "Questions for the broker");
   document.body.append(box);
   const back = document.activeElement;
-  const close = () => { box.close(); box.remove(); back?.focus?.(); };
+  const close = () => { removeEventListener("hashchange", close); box.close(); box.remove(); back?.focus?.(); };
+  addEventListener("hashchange", close); // the phone's back button leaves the card too
   box.addEventListener("cancel", (e) => { e.preventDefault(); close(); });
 
   const draw = () => {

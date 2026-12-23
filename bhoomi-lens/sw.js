@@ -6,8 +6,11 @@
 const VERSION = "dev";
 const SHELL = "bhoomi-shell-" + VERSION, DATA = "bhoomi-data-" + VERSION;
 const CORE = ["./", "index.html", "app/app.css", "app/main.js", "app/lib/util.js", "app/lib/data.js", "app/lib/sound.js", "app/lib/quote.js",
-  "app/views/parts.js", "app/views/next.js", "app/views/place.js", "app/views/quote.js", "app/views/table.js", "app/views/saved.js", "app/views/promises.js", "app/views/replay.js", "app/views/tested.js", "app/views/map.js",
-  "app/fonts/anek-latin.woff2", "app/fonts/anek-latin-ext.woff2", "app/icon.svg", "data/next/places.json", "data/next/projects.json", "data/next/ground.json"];
+  "app/views/parts.js", "app/views/next.js", "app/views/place.js", "app/views/quote.js", "app/views/table.js", "app/views/saved.js", "app/views/promises.js", "app/views/replay.js", "app/views/tested.js", "app/views/fresh.js", "app/views/map.js", "app/lib/case.js",
+  "app/fonts/anek-latin.woff2", "app/fonts/anek-latin-ext.woff2", "app/icon.svg", "data/next/places.json", "data/next/projects.json", "data/next/ground.json",
+  "data/next/fresh.json", "data/next/tested.json", "data/next/replay.json"];
+/* Bigger files follow once the app is open, so the first visit stays light. */
+const LATER = ["data/next/towns.json", "data/next/land.json", "data/next/cells.json", "data/streets/index.json", "vendor/maplibre/maplibre-gl.mjs", "vendor/maplibre/maplibre-gl-worker.mjs", "vendor/maplibre/maplibre-gl.css"];
 const KEEP = 400; // photos and street files held at once
 
 self.addEventListener("install", (e) => {
@@ -17,6 +20,7 @@ self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys()
     .then((names) => Promise.all(names.filter((n) => n.startsWith("bhoomi-") && n !== SHELL && n !== DATA).map((n) => caches.delete(n))))
     .then(() => self.clients.claim()));
+  caches.open(DATA).then((c) => LATER.reduce((p, f) => p.then(() => c.add(f)).catch(() => {}), Promise.resolve()));
 });
 
 async function shared(request) {

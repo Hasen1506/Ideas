@@ -42,17 +42,22 @@ try {
 
   await open("#next");
   await page.locator("#near").fill("hosur"); await page.locator("#hits button").first().click();
-  assert.match(await page.locator("#lensNote").innerText(), /km of Hosur/);
+  assert.match(await page.locator("#self").innerText(), /Hosur itself/); assert.match(await page.locator("#lensNote").innerText(), /km of Hosur/);
   await page.locator(".place").first().click();
   await page.locator(".view-place h1").waitFor(); await fits("place");
   await page.locator("#save").click();
   await page.goto(url + "#saved"); await page.locator(".compare").waitFor(); await fits("saved with a place");
 
   await open("#quote");
-  await page.locator("summary").click();
-  await page.locator("#msg").fill("DTCP plot at Guduvanchery 1200 sqft 45 lakhs"); await page.locator("#readMsg").click();
+  await page.locator("#price").fill("45 lakh"); await page.locator("#area").fill("1200 sqft"); await page.locator("#place").fill("ஓசூர்");
+  await page.locator("#placeHits button").first().click(); await page.locator("#check").click(); await page.locator("#result h2").waitFor();
+  await page.locator(".paste summary").click(); await page.locator("#msg").fill("DTCP plot at Guduvanchery 1200 sqft 45 lakhs"); await page.locator("#readMsg").click();
+  assert.equal(await page.locator("#result").count(), 0, "a pasted message must not be judged against the last village");
+  assert.match(await page.locator("#found").innerText(), /Found the price, plot size and place/);
   await page.locator("#placeHits button").first().click(); await page.locator("#check").click();
   await page.locator("#result h2").waitFor(); await fits("quote answer");
+  await page.locator("#price").fill("90 lakh"); assert.equal(await page.locator("#result").count(), 0, "an edited quote must drop the old verdict");
+  await page.locator("#check").click(); await page.locator("#result h2").waitFor();
   assert.match(await page.locator("#result h2").innerText(), /times the official rate/);
   assert.match(await page.locator("#answer").innerText(), /Nobody can show you the fair price yet/);
   await page.locator("#table").click(); await page.locator(".theirs p").first().waitFor();
