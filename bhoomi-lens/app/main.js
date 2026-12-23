@@ -1,0 +1,59 @@
+import { $, html } from "./lib/util.js";
+import { icon } from "./views/parts.js";
+
+const TABS = [["next", "Next", "Where next"], ["map", "Map", "Map"], ["replay", "Replay", "Replay 2020"], ["quote", "Quote", "Check a quote"], ["saved", "Saved", "Saved"]];
+const VIEWS = {
+  next: () => import("./views/next.js").then((m) => m.nextView),
+  place: () => import("./views/place.js").then((m) => m.placeView),
+  map: () => import("./views/map.js").then((m) => m.mapView),
+  replay: () => import("./views/replay.js").then((m) => m.replayView),
+  quote: () => import("./views/quote.js").then((m) => m.quoteView),
+  saved: () => import("./views/saved.js").then((m) => m.savedView),
+  promises: () => import("./views/promises.js").then((m) => m.promisesView),
+  tested: () => import("./views/tested.js").then((m) => m.testedView),
+};
+const HOME = { place: "next", promises: "next", tested: "next" };
+const app = $("#app");
+let turn = 0, leave = null;
+const scrolls = new Map();
+
+$("#tabs").innerHTML = html`${TABS.map(([id, label]) => html`<li><a href="#${id}">${icon(id)}<span>${label}</span></a></li>`)}`.s;
+
+/* Routes are plain names (#quote, #place-hosur) so a link survives being
+ * pasted into any chat app. */
+async function go() {
+  const hash = location.hash.slice(1) || "next";
+  const [, name, arg] = hash.match(/^([a-z]+)(?:-(.+))?$/) || [, "next"];
+  const id = VIEWS[name] ? name : "next", mine = ++turn;
+  if (leave) { scrolls.set(leave, scrollY); }
+  for (const a of $("#tabs").querySelectorAll("a")) {
+    if (a.hash === "#" + (HOME[id] || id)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  }
+  try {
+    const view = await VIEWS[id]();
+    if (mine !== turn) return;
+    app.onclick = null;
+    const root = document.createElement("div");
+    root.className = "view view-" + id;
+    await view(root, arg);
+    if (mine !== turn) return;
+    app.replaceChildren(root);
+    root.dispatchEvent(new CustomEvent("shown"));
+    const h1 = $("h1", root);
+    document.title = id === "next" ? "Bhoomi Lens" : `${h1?.textContent || "Bhoomi Lens"} | Bhoomi Lens`;
+    if (leave !== null && h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
+    scrollTo(0, id === "next" ? scrolls.get(hash) || 0 : 0);
+  } catch (e) {
+    if (mine !== turn) return;
+    console.error(e);
+    app.innerHTML = html`<div class="pad stack" style="padding-top:34px"><h1>This page did not load</h1><p class="lead">The connection may have dropped. Nothing you saved is lost.</p><button class="btn go" id="retry">Try again</button></div>`.s;
+    $("#retry").onclick = go;
+  }
+  leave = hash;
+}
+addEventListener("hashchange", go);
+go();
+
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {}); // the app works without it
+}
