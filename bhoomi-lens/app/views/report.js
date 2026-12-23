@@ -42,7 +42,7 @@ export async function reportView(el, id) {
   $("#pic", el).onclick = async () => {
     note("Drawing the picture...");
     try {
-      const im = [...el.querySelectorAll(".rp img")].map((i) => i.src), f = await picture(p, d, where, im), how = await send(text, f);
+      const im = [...el.querySelectorAll(".rp img")].map((i) => i.src), f = await picture(p, d, brief.use, where, im), how = await send(text, f);
       const u = URL.createObjectURL(f);
       $("#shot", el).innerHTML = html`<img src="${u}" alt="Picture of the report for ${p.n}" style="width:100%;border:1.5px solid var(--ink)"><a class="btn wide" download="${p.id}.png" href="${u}" style="margin-top:10px">Save the picture</a>`.s;
       note(how === "sent" ? "Sent." : "Press and hold the picture to share or save it.");
