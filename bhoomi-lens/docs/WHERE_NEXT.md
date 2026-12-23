@@ -28,6 +28,17 @@ Limits:
 - Solar farms, salt flats and sheds can read as roofs. Ten places were taken out by eye.
 - Nothing here measures price. Across 2,787 Tamil Nadu villages, official rates did not follow building.
 
+## Go and look, wait, or skip
+
+`app/lib/decide.js` runs seven checks for one place and one person: pace, odds, since 2023, land, promises, purpose and money. One failed check means wait, a serious one means skip, and what is not known stays open. The rules are listed on the "Why trust this?" screen.
+
+Two of the checks, pace and odds, can be tested on the past. Standing in 2020, on states the odds had not learned from, 86 of 100 "go" places kept building fast, against 74 for wait and 46 for skip. The rest is plain caution, not tested skill.
+
+- A modelled river flood over half the area turns go into wait. It never means skip, and a low figure never means dry. `FLOOD` switches the layer off.
+- Building since 2023 comes from a satellite estimate that is right 61 times in 100, so it decides nothing.
+- A budget is shown as what it stretches to, with 12% kept aside. That is arithmetic, not a fair price.
+- A cause on record does not lift a place in the order, because our test found no steady effect.
+
 ## The rule on evidence
 
 A fuller record in one state must not lift its places. RERA, industry, access and rates are shown as context and carry no weight in the ranking. Only measurements that cover all of India do.
