@@ -137,7 +137,7 @@ export function verdict(ask, official) {
 
 /* Where a ratio sits in the range of asking prices: which quarter, and how far
  * along a bar of four equal quarters. It describes what is asked, no more. */
-export const QUARTERS = ["in the lowest quarter of asking prices", "below the middle, but not in the lowest quarter", "above the middle, but not in the highest quarter", "in the highest quarter of asking prices"];
+export const QUARTERS = ["a smaller gap than three in four sellers ask", "a gap that is common among sellers, on the smaller side", "a gap that is common among sellers, on the bigger side", "a bigger gap than three in four sellers ask"];
 export function position(ratio, r = ASKED) {
   const cut = [1, r.low, r.mid, r.high, r.high * 2], q = ratio < r.low ? 0 : ratio < r.mid ? 1 : ratio <= r.high ? 2 : 3;
   const along = Math.min(1, Math.max(0, (ratio - cut[q]) / (cut[q + 1] - cut[q])));
@@ -180,7 +180,7 @@ export function sayLine(ids = []) {
   const token = ids.includes("token");
   return {
     en: token ? "No token today. Show me two sale deeds from this road." : "First show me two sale deeds from this road.",
-    ta: token ? "இன்று டோக்கன் இல்லை. இந்த சாலையில் பதிவான இரண்டு கிரயப் பத்திரங்களைக் காட்டுங்கள்." : "முதலில் இந்த சாலையில் பதிவான இரண்டு கிரயப் பத்திரங்களைக் காட்டுங்கள்.",
+    ta: token ? "இன்று டோக்கன் இல்லை. இந்தச் சாலையில் பதிவான இரண்டு கிரயப் பத்திரங்களைக் காட்டுங்கள்." : "முதலில் இந்தச் சாலையில் பதிவான இரண்டு கிரயப் பத்திரங்களைக் காட்டுங்கள்.",
     hi: token ? "आज टोकन नहीं। इसी सड़क की दो रजिस्ट्री दिखाइए।" : "पहले इसी सड़क की दो रजिस्ट्री दिखाइए।",
   };
 }

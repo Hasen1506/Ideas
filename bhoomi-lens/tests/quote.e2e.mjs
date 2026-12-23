@@ -50,7 +50,7 @@ try {
   assert.match(await text(page, "#result h2"), /3\.4 times the official rate/); assert.match(await text(page, ".sum"), /Guduvanchery, Chengalpattu/); assert.match(await text(page, "#compare"), /Still checking/);
   release(); hold = null;
   await page.locator('[data-act="others"]').waitFor();
-  assert.match(await text(page, "#compare"), /It means[\s\S]*It does not mean[\s\S]*below the middle, but not in the lowest quarter/);
+  assert.match(await text(page, "#compare"), /It means[\s\S]*It does not mean[\s\S]*a gap that is common among sellers, on the smaller side/);
   assert.ok((await page.locator("#result").boundingBox()).y < 90, "the answer is what she is looking at");
   assert.match(await text(page, "#replies"), /Token today[\s\S]*Other buyers waiting[\s\S]*Final price[\s\S]*CMDA approved[\s\S]*approval number/);
   assert.match(await text(page, "#detail"), /124 of 124[\s\S]*from ₹1,000 to ₹3,200[\s\S]*126 streets are on record here\. 2 are left out/); assert.match(await page.locator("#detail svg").textContent(), /124 official street rates/);

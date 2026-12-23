@@ -53,6 +53,10 @@ async function start(el) {
   const m = new ml.Map({ container: box, style, ...view, attributionControl: { compact: true, customAttribution: "Roofs: Google, CC BY 4.0" }, dragRotate: false, maxZoom: 15, zoomLevelsToOverscale: 3 });
   m.touchZoomRotate.disableRotation();
   m.on("moveend", () => { seen = { center: m.getCenter(), zoom: m.getZoom(), from }; });
+  if (home && seen?.from !== from) { // wide enough to show the nearest places worth a visit, not only the town
+    const go = D.places.filter((p) => verdict(p) === "go").map((p) => [Math.hypot((p.x - home.x) * Math.cos(home.y * Math.PI / 180), p.y - home.y) * 111, p]).sort((a, b) => a[0] - b[0]).slice(0, 2).filter((o) => o[0] < 120);
+    if (go.length) { const xs = [home.x, ...go.map((o) => o[1].x)], ys = [home.y, ...go.map((o) => o[1].y)]; m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: 70, maxZoom: 9.5, animate: false }); }
+  }
   addEventListener("hashchange", () => m.remove(), { once: true });
   m.addControl(new ml.NavigationControl({ showCompass: false }), "bottom-right");
   box.map = m; // the browser test reads what is drawn

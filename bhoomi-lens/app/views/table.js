@@ -7,10 +7,10 @@ function questions(c) {
   const street = c.street ? c.street.label : "";
   const rate = c.ask ? `${rupee(c.ask)} a sq ft` : c.each;
   const gap = !c.official
-    ? { title: "The price", en: `You are asking ${rate}. What did the last two plots on this road sell for?`, ta: `நீங்கள் சொல்லும் விலை ச.அடிக்கு ${rupee(c.ask)}. இந்த சாலையில் கடைசியாக விற்ற இரண்டு மனைகளின் விலை என்ன?`, good: "Two prices with the deed numbers, so you can check them. A price other sellers are only asking is not a sale." }
+    ? { title: "The price", en: `You are asking ${rate}. What did the last two plots on this road sell for?`, ta: `நீங்கள் சொல்லும் விலை ச.அடிக்கு ${rupee(c.ask)}. இந்தச் சாலையில் கடைசியாக விற்ற இரண்டு மனைகளின் விலை என்ன?`, good: "Two prices with the deed numbers, so you can check them. A price other sellers are only asking is not a sale." }
     : c.code === "below"
     ? { en: `The government rate is ${rupee(c.official)} a sq ft. You are asking ${rupee(c.ask)}. Why is it lower?`, ta: `அரசு வழிகாட்டி மதிப்பு ச.அடிக்கு ${rupee(c.official)}. நீங்கள் சொல்லும் விலை ${rupee(c.ask)}. விலை ஏன் குறைவாக உள்ளது?`, good: "A plain reason you can check, like an urgent sale with clear papers. Walk away from a vague one." }
-    : { en: `The government rate is ${rupee(c.official)} a sq ft. You are asking ${rupee(c.ask)}. What explains the gap?`, ta: `அரசு வழிகாட்டி மதிப்பு ச.அடிக்கு ${rupee(c.official)}. நீங்கள் சொல்லும் விலை ${rupee(c.ask)}. இந்த வித்தியாசத்திற்கு என்ன காரணம்?`, good: "Something you can see or check: a wider road, a corner, an approved layout, a bus stop. Not a project that is only announced." };
+    : { en: `The government rate is ${rupee(c.official)} a sq ft. You are asking ${rupee(c.ask)}. What explains the gap?`, ta: `அரசு வழிகாட்டி மதிப்பு ச.அடிக்கு ${rupee(c.official)}. நீங்கள் சொல்லும் விலை ${rupee(c.ask)}. இந்த வித்தியாசத்திற்கு என்ன காரணம்?`, good: "Something you can see or check: a wider road, a corner, an approved layout. Not a project that is only announced." };
   return [
     { title: "The gap", ...gap },
     { title: "Real sales", en: "Can you give me the numbers of two sale deeds registered on this road in the last year?", ta: "இதே சாலையில் கடந்த ஒரு வருடத்தில் பதிவான இரண்டு கிரயப் பத்திரங்களின் எண்களைத் தர முடியுமா?", good: "Two document numbers with the year and the office. You can look both up yourself." },

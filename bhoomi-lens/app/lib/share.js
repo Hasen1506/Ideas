@@ -1,6 +1,6 @@
 /* What leaves the phone when a place is sent to someone: words, or one picture. */
 import { n0, big, rupee, day } from "./util.js";
-import { t, say, lang } from "./lang.js";
+import { t, say, pro, lang } from "./lang.js";
 import { VERDICT, proOf, conOf, getBrief } from "./decide.js";
 
 /* Only the public site has an address worth sending. */
@@ -8,7 +8,7 @@ export const linkTo = (hash) => (/github\.io$/.test(location.hostname) ? locatio
 
 export function words(p, d, brief, where, limit) {
   const con = conOf(p, d), use = brief.use || "home";
-  if (lang() !== "en") return [`${p.l || p.n}, ${where}: ${t(d.v)}.`, `${t("why")}: ${say(d.best || d.good[0] || d.checks[0], use, p)}`, `${t("but")}: ${con ? say(con, use, p) : t("promise")}`, d.top && t("stretch", { x: limit }), t("promise"), linkTo("#place-" + p.id)].filter(Boolean).join("\n\n");
+  if (lang() !== "en") return [`${p.l || p.n}, ${where}: ${t(d.v)}.`, `${t("why")}: ${pro(p)}`, `${t("but")}: ${con ? say(con, use, p) : t("promise")}`, d.top && t("stretch", { x: limit }), t("promise"), linkTo("#place-" + p.id)].filter(Boolean).join("\n\n");
   return [`${p.n}, ${where}: ${VERDICT[d.v].toLowerCase()}.`, `For: ${proOf(p, d, brief.use || "home")}`, `Against: ${con ? con.text : p.no}`,
     d.top && `Our ${big(brief.budget)} stretches to ${rupee(d.top)} a sq ft for ${n0(brief.plot || 1200)} sq ft. That is not a fair price, only what we can afford.`,
     "This says where to look. It is not advice to buy, and nobody can promise you a gain.", linkTo("#place-" + p.id)].filter(Boolean).join("\n\n");

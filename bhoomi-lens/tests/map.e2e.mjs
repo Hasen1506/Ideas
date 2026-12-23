@@ -70,7 +70,7 @@ try {
 
   await page.evaluate(() => localStorage.setItem("bhoomi.brief", JSON.stringify({ near: { n: "Madurai", x: 78.12, y: 9.92 } })));
   await page.reload(); await still(); [x, y, z] = await where();
-  assert.ok(Math.hypot(x - 78.12, y - 9.92) < 0.02 && z > 8, "opens at the home town");
+  assert.ok(z > 7 && await page.evaluate(() => document.querySelector("#map").map.getBounds().contains([78.12, 9.92])), "opens with the home town in view");
   assert.deepEqual(errors, []); assert.deepEqual(missing.filter((m) => !/favicon/.test(m) && !(absent && /decide\.js/.test(m))), []);
   console.log("Map checks passed");
 } finally { await browser.close(); server.close(); }

@@ -27,7 +27,7 @@ export function caseOf(p, x, near, years) {
 
   // 1. Growth
   const fast = c.g2 >= FAST, pace = c.g2 / Math.max(c.g1, 1), speed = pace > 1.2 ? "Speeding up" : pace < 0.8 ? "Slowing" : "Steady";
-  q.push({ id: "growth", ask: "Is building speeding up?", state: fast ? "good" : "warn", head: fast ? speed : "Not a fast builder",
+  q.push({ id: "growth", ask: "Is building speeding up?", state: !fast ? "warn" : speed === "Slowing" ? "none" : "good", head: fast ? speed : "Not a fast builder",
     text: `${n0(c.g2)} acres of new roof from 2020 to ${z}, against ${n0(c.g1)} in the three years before. Around it, out to 7 km, roofs grew ${c.ring}%${c.from_ && c.from_[1] <= 90 ? `, with ${c.from_[1]}% of that to the ${c.from_[0]}` : c.from_ ? `, mostly to the ${c.from_[0]}` : ", on every side"}. ${fast ? "In our test, speeding up or slowing did not tell which places kept growing." : `A fast builder adds ${FAST} acres or more.`}`, on: `${z}` });
 
   // 2. Cause
@@ -53,10 +53,10 @@ export function caseOf(p, x, near, years) {
     text: `${c.open}% of the square is open land and ${c.built}% is built.${lay == null ? ` Plot layouts have not been read for ${p.s}, so new supply is unknown.` : ` ${lay ? plural(lay, "plot layout") : "No plot layouts"} registered within 5 km in the 14 weeks we could read in 2025.`}${c.open >= 85 ? " With this much land around, sellers have plenty of rivals." : ""}`, on: "Land 2021" });
 
   // 5. Delivery
-  const late = near.filter((o) => o.q.s !== "open" && o.q.ev.some((e) => e.k === "Delayed")), old = hope[0], took = old && TOOK[old.q.t];
+  const stuck = hope.filter((o) => o.q.s === "stuck"), late = near.filter((o) => !["open", "stuck"].includes(o.q.s) && o.q.ev.some((e) => e.k === "Delayed")), old = hope[0], took = old && TOOK[old.q.t];
   q.push({ id: "delivery", ask: "Will the promises arrive?", state: !near.length ? "none" : hope.length > made.length ? "bad" : hope.length || late.length ? "warn" : "good",
     head: !near.length ? "No big promises here" : hope.length ? `${n0(hope.length)} of ${n0(near.length)} not on the ground` : late.length ? "On the ground, but late" : "On the ground",
-    text: !near.length ? "None of the 186 big projects is within 15 km, so the growth does not hang on one." : `${made.length ? `${plural(made.length, "project")} within 15 km ${made.length === 1 ? "is" : "are"} open or being built. ` : ""}${late.length ? `${late.length} of ${near.length} ${late.length === 1 ? "has" : "have"} slipped before. ` : ""}${old ? `${old.q.n} was announced in ${old.q.ann}${took ? `. Ones of this kind that did open took about ${took[1]} years` : ""}.` : ""}`, on: near.length ? "24 Oct 2026" : "" });
+    text: !near.length ? "None of the 186 big projects is within 15 km, so the growth does not hang on one." : `${made.length ? `${plural(made.length, "project")} within 15 km ${made.length === 1 ? "is" : "are"} open or being built. ` : ""}${stuck.length ? `${list(stuck.map((o) => o.q.n))} ${stuck.length === 1 ? "is" : "are"} stuck. ` : ""}${late.length ? `${late.length} of ${near.length} ${late.length === 1 ? "has" : "have"} slipped before. ` : ""}${old ? `${old.q.n} was announced in ${old.q.ann}${took ? `. Ones of this kind that did open took about ${took[1]} years` : ""}.` : ""}`, on: near.length ? "24 Oct 2026" : "" });
 
   // 6. What could break it
   const risk = landRisks(c, map);
@@ -68,11 +68,11 @@ export function caseOf(p, x, near, years) {
   const by = Object.fromEntries(q.map((o) => [o.id, o])), clash = [];
   if (rate != null && rate < 40 && roofs > 60) clash.push(`Roofs grew ${roofs}% but the official rate only ${rate}%. Either the register is behind, or buyers are not paying more. Two recent sale deeds would tell you which.`);
   if (rate >= 80 && speed === "Slowing") clash.push(`The official rate rose ${rate}% while building slowed. Some of the rise may already be spent.`);
-  if (by.growth.state === "good" && !causes.length) clash.push("Building is strong but nothing on record explains it. That can be plain town growth, or plots built to sell.");
+  if (fast && !causes.length) clash.push("Building is strong but nothing on record explains it. That can be plain town growth, or plots built to sell.");
   const paper = hope.find((o) => o.q.s !== "dropped") || hope[0];
   if (hope.length && fast) clash.push(`Building is ${speed === "Speeding up" ? "speeding up" : speed === "Slowing" ? "still fast" : "steady"} but ${paper.q.n} is ${paper.q.s === "dropped" ? "dropped" : paper.q.s === "stuck" ? "stuck" : "still on paper"}. Some of this building may be a bet on it. Ask what the area has without it.`);
   if (c.size >= 300 && c.open >= 60) clash.push("The new roofs are mostly factories and warehouses. They bring jobs, but house plots beside them may take years to be wanted.");
-  if (lay >= 15 && by.growth.state === "good") clash.push(`Building is fast, and so is supply: ${n0(lay)} plot layouts in 14 weeks. You would be selling against all of them.`);
+  if (lay >= 15 && fast) clash.push(`Building is fast, and so is supply: ${n0(lay)} plot layouts in 14 weeks. You would be selling against all of them.`);
 
   /* The strongest reason not to buy here, worst first. */
   const against = c.ever >= 15 ? `${c.ever}% of this square has been under water, counting rivers and lakes. A cheap plot may be cheap for that reason.`

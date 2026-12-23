@@ -4,7 +4,7 @@ import { wipe, bindWipes, tag, source, icon, CREDIT } from "./parts.js";
 import { whereabouts, placeRow, added3, flag, stretch, isFull, langBar, onLang } from "./next.js";
 import { caseOf, FOUR, ODDS4, FAST } from "../lib/case.js";
 import { decide, proOf, conOf, floodText, getBrief, setBrief } from "../lib/decide.js";
-import { t as T, say, lang } from "../lib/lang.js";
+import { t as T, say, pro, lang } from "../lib/lang.js";
 
 /* Year each 50 m patch first filled with roofs, drawn over the photograph. */
 function arrivals(canvas, grid) {
@@ -74,7 +74,7 @@ export async function placeView(el, id) {
     const brief = getBrief() || { use: "home", plot: 1200 }, d = decide(p, brief), use = brief.use || "home", plot = brief.plot || 1200, l = lang();
     const c0 = conOf(p, d), con = c0 ? say(c0, use, p) : l === "en" ? p.no : T("promise");
     return html`<div class="verdict ${d.v}">${flag(d.v, true)}<p>${T(d.v + "S")}</p></div>
-      <p class="fr"><b>${T("why")}</b> ${l === "en" ? proOf(p, d, use) : say(d.best || d.good[0] || d.checks[0], use, p)}</p>
+      <p class="fr"><b>${T("why")}</b> ${l === "en" ? proOf(p, d, use) : pro(p)}</p>
       <p class="fr con"><b>${T("but")}</b> ${con}</p>
       ${d.top ? html`<p class="fr"><b>${T("money")}</b> ${stretch(d.top, p.s, plot)}</p>
         <div class="chips three" role="group" aria-label="Plot size">${[600, 1200, 2400].map((n) => html`<button type="button" class="chip" data-plot="${n}" aria-pressed="${plot === n}">${T("sqft", { n: n0(n) })}</button>`)}</div>` : html`<a class="link" href="#next-ask">Tell us your budget to see what it stretches to here</a>`}
@@ -109,7 +109,7 @@ export async function placeView(el, id) {
       ${near.length ? html`<ul class="stack">${near.slice(0, 5).map((o) => html`<li class="proj"><div class="row">${tag(o.q.s)}<span class="small soft num">${o.d < 1 ? "here" : `${Math.round(o.d)} km away`}</span></div><b>${o.q.n}</b><p class="small">${o.q.status}</p>${source(o.q.u)}</li>`)}</ul>` : html`<p>None of the ${n0(projects.length)} big projects on record is within 15 km. The building here has some other cause, so ask locally what it is.</p>`}
       <h3>On the RERA register</h3>${register(p, x, reg)}
       ${events.length ? html`<details><summary class="link">The dated record</summary><ul class="events">${events.map((e) => html`<li><time>${day(e.d)}</time><div><b>${e.h}</b><p class="small">${e.n} ${source(e.u)}</p></div></li>`)}</ul></details>` : ""}`)}
-    ${m || live ? fold("Daily life and getting there", "Station, highway, hospital, bank, school", html`<ul class="facts">${m ? html`<li><b class="num">${far(m.hw)}</b><span>to a national highway or expressway</span></li><li><b class="num">${far(m.stn[0])}</b><span>to ${m.stn[1] ? `${m.stn[1]} ${m.stn[2]} station` : `a ${m.stn[2]} station`}</span></li>${m.air[0] <= 60 && m.air[1] ? html`<li><b class="num">${far(m.air[0])}</b><span>to ${m.air[1]}</span></li>` : ""}` : ""}${live ? [[3, "a school"], [1, "a hospital or nursing home"], [2, "a bank branch"]].filter(([i]) => live[i] != null).map(([i, l]) => html`<li><b class="num">${far(live[i])}</b><span>to ${l}</span></li>`) : ""}</ul>
+    ${m || live ? fold("Daily life and getting there", "Station, highway, hospital, bank, school", html`<ul class="facts">${m ? html`<li><b class="num">${far(m.hw)}</b><span>to a national highway or expressway</span></li><li><b class="num">${far(m.stn[0])}</b><span>to ${m.stn[1] ? `${m.stn[1].replace(/ (metro )?station$/i, "")} ${m.stn[2]} station` : `a ${m.stn[2]} station`}</span></li>${m.air[0] <= 60 && m.air[1] ? html`<li><b class="num">${far(m.air[0])}</b><span>to ${m.air[1]}</span></li>` : ""}` : ""}${live ? [[3, "a school"], [1, "a hospital or nursing home"], [2, "a bank branch"]].filter(([i]) => live[i] != null).map(([i, l]) => html`<li><b class="num">${far(live[i])}</b><span>to ${l}</span></li>`) : ""}</ul>
       <p class="small soft">Straight-line distances from the middle of the square to the nearest one on the map, Dec 2026. Many small schools and clinics are not mapped, so there may be one closer.</p>
       <p class="small soft">Sellers lead with highways and stations. In our test on the past, being near one made no steady difference to whether fast building lasted.</p>`) : ""}
     ${x && x.rates ? fold("Official land rate", `${rupee(x.rates.m)} a sq ft on a typical street in ${x.rates.v}`, html`<p>${x.rates.g != null ? html`The same streets ${x.rates.g > 0 ? `rose ${x.rates.g}%` : x.rates.g < 0 ? `fell ${-x.rates.g}%` : "did not move"} between the 2017 and 2024 registers. ` : ""}The government sets these rates for stamp duty. Most were raised together across the state, so a rise here says little about demand.</p><a class="btn wide" href="#quote-${x.rates.id}">Check a quote in ${x.rates.v}</a>`) : ""}

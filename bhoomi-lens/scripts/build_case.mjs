@@ -16,17 +16,20 @@ const extra = (f) => { try { return read(f); } catch { return {}; } };
 const SINCE = extra("since.json"), NEAR = extra("daily.json"), FLOOD = extra("flood.json"), LIMITS = extra("limits.json");
 /* Nine in ten hotspots with an asking price ask more than this. */
 const ASKS = D.places.map((p) => (read(`p/${p.id}.json`).ask || [])[0]?.r).filter(Boolean).sort((a, b) => a - b), LOW = ASKS[Math.floor(ASKS.length / 10)];
+const HELD = Object.fromEntries(D.places.map((p) => [p.id, (read(`p/${p.id}.json`).ask || []).filter((a) => a.km <= 5)[0]]));
 D.asks = [ASKS.length, LOW, ASKS[ASKS.length >> 1]];
 
 /* The few numbers a verdict needs, so the list never opens 300 files. */
 function facts(p, x) {
   const c = x.case, near = nearTo(p), made = near.filter((o) => ["open", "part", "build"].includes(o.q.s)), hope = near.filter((o) => !made.includes(o)), ask = (x.ask || []).filter((a) => a.km <= 5)[0];
   const paper = hope.find((o) => o.q.s !== "dropped") || hope[0];
+  const slow = made.find((o) => /stalled/i.test(o.q.status)); // open or being built overall, with a part that is not
+  const beside = ask ? null : D.places.filter((o) => o.id !== p.id && HELD[o.id]).map((o) => [HELD[o.id].r, HELD[o.id].n, Math.round(km([p.x, p.y], [o.x, o.y]) * 10) / 10]).sort((a, b) => a[2] - b[2])[0];
   return {
     sz: c.size, op: c.open, g1: c.g1, risk: landRisks(c, x.map), ev: c.ever, four: c.four,
-    pr: [made.length, hope.length, paper ? paper.q.n : "", paper ? paper.q.s : ""],
+    pr: [made.length, hope.length, paper ? paper.q.n : "", paper ? paper.q.s : "", slow ? slow.q.n : ""],
     ind: x.map ? x.map.ind.ac : 0, lay: x.rera ? x.rera.layouts : null, reg: x.rera ? x.rera.b : null,
-    rate: x.rates ? [x.rates.m, x.rates.v, x.rates.id] : null, ask: ask ? [ask.r, ask.n, ask.km] : null,
+    rate: x.rates ? [x.rates.m, x.rates.v, x.rates.id] : null, ask: ask ? [ask.r, ask.n, ask.km] : null, nask: beside && beside[2] <= 25 ? beside : null,
     cz: caseOf(p, x, near, D.years).q[1].state !== "unknown", low: LOW, fl: FLOOD[p.id] || 0, ck: LIMITS[p.id] || [],
     since: SINCE[p.id] || null, near: NEAR[p.id] || null,
   };

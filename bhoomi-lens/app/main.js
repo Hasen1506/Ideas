@@ -1,5 +1,6 @@
 import { $, html } from "./lib/util.js";
 import { icon } from "./views/parts.js";
+import { t } from "./lib/lang.js";
 
 const TABS = [["next", "Find", "Find a place"], ["map", "Map", "Map"], ["quote", "Quote", "Check a quote"], ["saved", "Saved", "Saved"]];
 const VIEWS = {
@@ -20,7 +21,8 @@ const app = $("#app");
 let turn = 0, leave = null;
 const scrolls = new Map();
 
-$("#tabs").innerHTML = html`${TABS.map(([id, label]) => html`<li><a href="#${id}">${icon(id)}<span>${label}</span></a></li>`)}`.s;
+$("#tabs").innerHTML = html`${TABS.map(([id]) => html`<li><a href="#${id}">${icon(id)}<span>${t("t" + id)}</span></a></li>`)}`.s;
+addEventListener("langset", () => { for (const a of $("#tabs").querySelectorAll("a")) a.querySelector("span").textContent = t("t" + a.hash.slice(1)); });
 
 /* Routes are plain names (#quote, #place-hosur) so a link survives being
  * pasted into any chat app. */

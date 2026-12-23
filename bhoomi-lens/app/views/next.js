@@ -4,7 +4,7 @@ import { queryKeys, score, sound } from "../lib/sound.js";
 import { money } from "../lib/quote.js";
 import { spark, wipe, bindWipes, CREDIT, icon } from "./parts.js";
 import { decide, byFit, whyFirst, ceiling, proOf, conOf, getBrief, setBrief } from "../lib/decide.js";
-import { t, say, lang, setLang, LANGS, inWords } from "../lib/lang.js";
+import { t, say, pro, lang, setLang, LANGS, inWords } from "../lib/lang.js";
 import { peekLook } from "../lib/watch.js";
 
 export const tenths = (p) => Math.max(1, Math.min(9, Math.round(p * 10)));
@@ -124,8 +124,13 @@ const start = (el, D, brief) => {
   $("#sum", el).oninput = (e) => { let v = money(e.target.value); if (v && v < 1000) v *= 1e5; b.budget = v || 0; paint(); };
   townBox(el, (o) => { b.near = o; paint(); });
   onLang(el, () => { start(el, D, b); });
-  $("#show", el).onclick = () => {
-    const typed = $("#near", el).value.trim(), miss = !b.budget ? ["need1", "[data-sum]"] : !b.use ? ["need2", "[data-use]"] : typed && !b.near ? ["need3", "#near"] : null;
+  $("#show", el).onclick = async () => {
+    const typed = $("#near", el).value.trim();
+    if (typed && !b.near && b.budget && b.use) { // typed in full but not tapped: take it when the name matches exactly
+      const hit = (await findTowns(typed, 1).catch(() => []))[0], full = (ALSO[typed.toLowerCase()] || typed).toLowerCase();
+      if (hit && (hit.n.toLowerCase() === full || hit.l === typed)) b.near = { id: hit.id, n: hit.n, l: hit.l, x: hit.x, y: hit.y, s: hit.s, b: hit.b };
+    }
+    const miss = !b.budget ? ["need1", "[data-sum]"] : !b.use ? ["need2", "[data-use]"] : typed && !b.near ? ["need3", "#near"] : null;
     if (miss) { $("#need", el).textContent = t(miss[0]); $(miss[1], el).focus(); return; }
     if (!b.near) b.reach = 0;
     setBrief(b); el.className = "view view-next"; more = 3; results(el, D, b); scrollTo(0, 0); $("h1", el).focus({ preventScroll: true });
@@ -138,9 +143,9 @@ export function pickCard(o, brief, i) {
   const { p, d } = o, use = brief.use || "home", en = lang() === "en", price = d.checks.find((c) => c.id === "money"), con = conOf(p, d);
   return html`<li><a class="pick" href="#place-${p.id}"><span class="shot"><img src="${p.img.b}" alt="${p.n} from space" ${raw(i ? 'loading="lazy"' : 'fetchpriority="high"')} width="640" height="640">${flag(d.v)}</span>
     <h2>${p.n}${p.l ? html` <span class="local">${p.l}</span>` : ""}</h2><p class="small soft">${away(o, brief)}</p>
-    <p class="fr"><b>${t("why")}</b> ${en ? proOf(p, d, use) : say(d.best || d.good[0] || d.checks[0], use, p)}</p>
+    <p class="fr"><b>${t("why")}</b> ${en ? proOf(p, d, use) : pro(p)}</p>
     <p class="fr con"><b>${t("but")}</b> ${con ? say(con, use, p) : en ? p.no : t("promise")}</p>
-    ${price === con ? "" : html`<p class="fr"><b>${t("price")}</b> ${p.k.ask || p.k.rate ? say(price, use, p) : t("noprice")}</p>`}
+    ${price === con ? "" : html`<p class="fr"><b>${t("price")}</b> ${price.m ? say(price, use, p) : t("noprice")}</p>`}
     ${en ? html`<u class="more">${plural(d.good.length, "check")} passed, ${d.bad.length} failed, ${d.unknown.length} open</u>` : ""}</a></li>`;
 }
 export const placeRow = (p, years, extra = "", v = "") => html`<li><a class="place" href="#place-${p.id}">
@@ -179,10 +184,10 @@ function results(el, D, brief) {
       ${lead ? html`<p class="small soft">${lead} <a href="#tested">How the order is worked out</a></p>` : ""}</div>
     ${skip.length ? html`<section class="pad" style="margin-top:20px;border-top:1.5px solid var(--ink)"><h2>${t("butskip")}</h2><p class="small soft" style="margin-top:6px">${skip.length > 4 && lang() === "en" ? `Four of the ${n0(skip.length)}. ` : ""}${t("offered")}</p><ol class="places">${skip.slice(0, 4).map((o) => placeRow(o.p, D.years, away(o, brief), { v: "skip", why: say(o.d.worst, use, o.p) }))}</ol></section>` : ""}
     ${self ? html`<section class="pad"><a class="go2 self" href="#place-${self.id}"><span><b>${self.n} itself</b>${self.b && isFull(self) ? "Already so built up that new roofs hardly show. Look around it instead." : self.b ? `${n0(Math.max(0, added3(self)))} acres of new roof from 2020 to 2023.` : "See its own roof record."}</span>${icon("back")}</a></section>` : ""}
-    <section class="pad stack"><h2>What this can't tell you</h2>
-      <p>Whether a price is fair, or whether it will go up. In Tamil Nadu, where we could test it, places that built more did not see official rates rise more. ${t("promise")}</p>
-      <a class="go2" href="#promises"><span><b>Promised is not built</b>${n0(D.promised[0])} of ${n0(D.promised[1])} big projects have nothing on the ground, are stuck or were dropped.</span>${icon("back")}</a>
-      <a class="go2" href="#fresh"><span><b>How new is this?</b>Roofs to 2023, photos to 2026.</span>${icon("back")}</a>
+    <section class="pad stack"><h2>${t("cant")}</h2>
+      <p>${t("cant2")} ${t("promise")}</p>
+      <a class="go2" href="#promises"><span><b>${t("pnb")}</b>${t("pnb2", { a: D.promised[0], b: D.promised[1] })}</span>${icon("back")}</a>
+      <a class="go2" href="#fresh"><span><b>${t("new")}</b>${t("new2")}</span>${icon("back")}</a>
       <p class="credit">${CREDIT}</p></section>`.s;
   $("#change", el).onclick = () => { start(el, D, brief); scrollTo(0, 0); };
   onLang(el, () => results(el, D, brief));

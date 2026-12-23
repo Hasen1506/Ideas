@@ -415,7 +415,7 @@ function refresh(el) {
   top.innerHTML = html`
     <div class="sum"><p><b>${big(a.price)}</b> ${q.unit === "total" ? "for" : `${oneOf(q.unit)}${a.size ? "," : ""}`} ${a.size ? count(q.areaUnit === "sqft" ? n0(a.size) : a.size, a.au) : ""}<br><span class="small">${spot() || "Place not known yet"}${hunt?.state === "switched" ? ". Set from the message." : ""}</span></p><button type="button" class="link" data-act="edit">Change</button></div>
     ${strange ? slipBox(a) : html`<div class="sayit"><p class="small">Say this</p><p class="line">${say.en}</p>${q.outside ? (hindi ? html`<p class="local2" lang="hi">${say.hi}</p>` : "") : html`<p class="local2" lang="ta">${say.ta}</p>`}</div>
-    ${strange ? "" : html`<div id="hot"></div>`}
+    ${strange ? "" : html`<div id="known"></div><div id="hot"></div>`}
     ${!a.ask && !a.each ? "" : html`<p class="figure"><b class="num">${a.ask ? rupee(a.ask) : big(a.each)}</b> <span>${a.ask ? "a sq ft" : oneOf(a.mine)}</span>${a.ask && a.each && a.mine !== "sqft" ? html`<span class="also num">${big(a.each)} ${oneOf(a.mine)}</span>` : ""}</p>`}
     ${q.was ? "" : html`<button type="button" class="link jump" data-act="moved">They changed the price</button>`}
     ${unitBox(a)}`}`.s;
@@ -501,10 +501,12 @@ async function home(el, a) {
   if (!a.ask) { box.innerHTML = `<p>Enter the plot size to compare it with the official rate.</p>`; return; }
   const head = g.code === "below" ? "This is below the official rate. Ask why before anything else." : g.code === "at" ? "This is about the official rate." : `This quote is ${times(g.ratio)} times the official rate.`;
   const gap = g.code === "above" && !q.street ? position(a.ask / typical).q : null;
+  const low = rates[0], under = last < a.ask, kn = $("#known", el);
+  if (kn) kn.innerHTML = html`<p class="note"><b>${rates.length > 1 && under ? `Every ${HOWMANY[kind] || ""} street here is officially ${low === last ? rupee(last) : `${rupee(low)} to ${rupee(last)}`} a sq ft.` : `The ${q.street ? "official rate for this street" : "typical official rate here"} is ${rupee(official)} a sq ft.`}</b> They quoted ${rupee(a.ask)}. ${under || a.ask > official ? "Ask what makes this plot worth more." : ""}</p>${others.length ? html`<p class="small samename">${hunt.parts ? "The register splits this place into parts, and this is the largest." : `Is this ${nameOf(v)} in ${v.district} district? If not, every figure below is wrong.`} <button type="button" class="link" data-act="others">Choose a different one</button></p>` : ""}`.s;
   box.innerHTML = html`<h2>${head}</h2>
-    ${gap == null ? "" : html`<p><b>${gap === 0 ? "That is a small gap for an asking price here." : gap === 3 ? "That is a bigger gap than most sellers ask." : "That gap is ordinary for an asking price in Tamil Nadu, so it is not proof of a mad price."}</b></p>`}
+    ${gap == null ? "" : html`<p><b>${gap === 0 ? "Other sellers ask for bigger gaps, but asking prices are not sale prices. It is no reason to say yes." : gap === 3 ? "That is a bigger gap than most sellers ask." : "Many sellers ask for a gap like this. That says what sellers want, not what buyers paid."}</b></p>`}
     <p>${q.street ? `The official rate for ${q.street.label}` : `The typical official rate in ${nameOf(v)}`} is <b class="num">${rupee(official)} a sq ft</b>, or ${perUnit(official)}.</p>
-    ${others.length ? html`<div class="row samename">${hunt.parts ? html`<span class="small">The register splits this place into parts. This is the largest.</span>` : html`<span class="small">There ${others.length > 1 ? "are other places" : "is another place"} with this name.</span>`}<button type="button" class="link" data-act="others">Choose a different one</button></div>` : hunt?.state === "found" && !hunt.done ? html`<p class="small soft">Still checking for another place with this name.</p>` : ""}
+    ${others.length ? "" : hunt?.state === "found" && !hunt.done ? html`<p class="small soft">Still checking for another place with this name.</p>` : ""}
     <ul class="dots means">${g.code === "below" ? html`<li>You would still pay stamp duty on the higher official value.</li><li>A price this low can point to a dispute, a wrong land type or a plot that can't be registered.</li>`
       : html`<li><b>It means</b> the seller asks ${g.code === "at" ? "about" : `${times(g.ratio)} times`} the value the government sets for stamp duty.</li><li><b>It does not mean</b> the price is right or wrong. ${g.code === "at" ? "Most sellers in Tamil Nadu ask far more than this, so ask why it is low." : "Sellers in Tamil Nadu usually ask more than the official rate, and it can lag behind the market."}</li>`}</ul>
     ${a.ask / typical >= 0.98 ? rangeBar(a.ask / typical, !!q.street) : ""}

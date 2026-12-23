@@ -14,7 +14,8 @@ const make = (o = {}, k = {}) => ({ ...base, ...o, k: { ...base.k, ...k } });
 test("a clean place is go, one doubt is wait, one serious fault is skip", () => {
   assert.equal(decide(make(), brief).v, "go");
   assert.equal(decide(make({ g: 10 }), brief).v, "wait");
-  assert.equal(decide(make({}, { since: ["weaker", ""], fl: 60, ck: ["x"] }), brief).v, "go", "an estimate or a coarse model never decides");
+  assert.equal(decide(make({}, { since: ["weaker", ""], fl: 40, ck: ["x"] }), brief).v, "go", "an estimate or a small modelled flood never decides");
+  assert.equal(decide(make({}, { fl: 100 }), brief).v, "wait", "mostly inside a modelled flood is never go, and never skip");
   assert.equal(decide(make({ p: 0.4 }), brief).v, "skip");
   assert.equal(decide(make({}, { ev: RULES.water }), brief).v, "skip");
   assert.equal(decide(make({}, { risk: ["a", "b"] }), brief).v, "skip");
@@ -31,6 +32,16 @@ test("a known price that fits comes before no price, and a tiny budget is not a 
 test("a stuck project makes an investor wait, not a family building a home", () => {
   const p = make({}, { pr: [0, 1, "Metro", "stuck"] });
   assert.equal(decide(p, brief).v, "go"); assert.equal(decide(p, { ...brief, use: "hold" }).v, "wait");
+});
+test("a project that is partly stalled, or one stuck among several, never gets a tick", () => {
+  const of = (pr) => decide(make({}, { pr }), brief).checks.find((c) => c.id === "promise").ok;
+  assert.equal(of([3, 0, "", "", "Ring road"]), null); assert.equal(of([2, 1, "Metro", "stuck", ""]), null); assert.equal(of([2, 0, "", "", ""]), true);
+});
+test("a price far above the official rate, or for less than the plot, is a question", () => {
+  const money = (k) => decide(make({}, k), brief).checks.find((c) => c.id === "money");
+  assert.equal(money({ ask: [1700, "X", 1], rate: [150, "X"] }).ok, null); assert.match(money({ ask: [1700, "X", 1], rate: [150, "X"] }).text, /11 times the official rate/);
+  assert.equal(money({ ask: [2100, "X", 1] }).ok, null); assert.equal(money({ ask: [1700, "X", 1], rate: [900, "X"] }).ok, true);
+  assert.equal(money({ nask: [6000, "Y", 9] }).ok, false, "the nearest known price is far out of reach");
 });
 test("the purpose changes the answer", () => {
   const sheds = make({}, { sz: 400 });
