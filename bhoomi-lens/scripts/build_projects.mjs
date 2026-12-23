@@ -32,6 +32,10 @@ export function stateOf(p) {
   return bad.test(s) || ev.includes("land_acq_halted") || ev.includes("court_stay") ? "stuck" : "paper";
 }
 const TYPE = { airport: "Airport", expressway: "Highway", ring: "Ring road", metro: "Metro or rapid rail", hsr: "Bullet train", industrial: "Industry", finance: "Business city", port: "Port or logistics", city: "New town", freight: "Freight line" };
+/* The input list calls some later news "opened": an anniversary, an auction, a
+ * new plot scheme. Something opens once, and the note must say so. */
+const NOT_AN_OPENING = /years? of ops|e-auction|industrial scheme|investment update/i;
+const honest = (ev) => ev.map((e) => (e.k === "Opened" && NOT_AN_OPENING.test(e.n) ? { ...e, k: "Update" } : e));
 const KIND = { opened: "Opened", partial_open: "Partly opened", delayed: "Delayed", scrapped: "Dropped", land_acq_halted: "Land buying stopped", approved: "Approved", tendered: "Contract stage", announced: "Announced", revived: "Restarted", court_stay: "Stopped by a court", tender_cancelled: "Contract cancelled" };
 /* Confirmed after the October snapshot. */
 const LATER = {
@@ -47,7 +51,7 @@ const out = window.BL_PROJECTS.map((p) => {
   return {
     id: p.id, n: p.n, t: p.t, type: TYPE[p.t] || "Project", s: stateOf(p), ann: p.ann, eta: p.eta,
     asof: more?.asof || p.asof, status: clean(p.status), u: p.src || "", u2: p.src2 || "", line: line(p),
-    ev: [...(p.events || []).map((e) => ({ d: e.date, k: KIND[e.kind] || e.kind, n: clean(e.note).replace(/\s*\(input list\)/, ""), u: e.src || "" })), ...(more?.events || [])].sort((a, b) => (a.d < b.d ? 1 : -1)),
+    ev: honest([...(p.events || []).map((e) => ({ d: e.date, k: KIND[e.kind] || e.kind, n: clean(e.note).replace(/\s*\(input list\)/, ""), u: e.src || "" })), ...(more?.events || [])].sort((a, b) => (a.d < b.d ? 1 : -1))),
   };
 });
 fs.mkdirSync(path.join(ROOT, "data/next"), { recursive: true });

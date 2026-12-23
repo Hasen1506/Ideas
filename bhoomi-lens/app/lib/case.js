@@ -10,6 +10,9 @@ export const FOUR = ["Open land left", "Dry ground", "Big city within 45 km", "F
 /* How often a fast builder in 2020 was still one in 2023, by number of supports. */
 export const ODDS4 = { n: [19, 79, 231, 166, 205], hit: [0.32, 0.57, 0.75, 0.83, 0.89] };
 /* Years from announcement to opening, for the projects on record that did open. */
+/* Acres of new roof in three years that put a square in the top 5% of India. */
+export const FAST = 31;
+const CUT = "2023-06";
 export const TOOK = { airport: [12, 6], expressway: [15, 7], metro: [5, 11], industrial: [7, 12] };
 
 const list = (a) => a.join(", ").replace(/, ([^,]*)$/, " and $1");
@@ -20,15 +23,18 @@ export function caseOf(p, x, near, years) {
   const map = x.map || {}, inds = x.industry || [], working = inds.filter((i) => /operat|commission|production|inaugurat|open/i.test(i.s) && !/not |yet to|under construction/i.test(i.s));
 
   // 1. Growth
-  const pace = c.g2 / Math.max(c.g1, 1), speed = pace > 1.2 ? "Speeding up" : pace < 0.8 ? "Slowing" : "Steady";
-  q.push({ id: "growth", ask: "Is building speeding up?", state: speed === "Slowing" ? "warn" : "good", head: speed,
-    text: `${n0(c.g2)} acres of new roof from 2020 to ${z}, against ${n0(c.g1)} in the three years before. Around it, out to 7 km, roofs grew ${c.ring}%${c.from_ ? `, with ${c.from_[1]}% of that to the ${c.from_[0]}` : ", on every side"}.`, on: `June ${z}` });
+  const fast = c.g2 >= FAST, pace = c.g2 / Math.max(c.g1, 1), speed = pace > 1.2 ? "Speeding up" : pace < 0.8 ? "Slowing" : "Steady";
+  q.push({ id: "growth", ask: "Is building speeding up?", state: fast ? "good" : "warn", head: fast ? speed : "Not a fast builder",
+    text: `${n0(c.g2)} acres of new roof from 2020 to ${z}, against ${n0(c.g1)} in the three years before. Around it, out to 7 km, roofs grew ${c.ring}%${c.from_ ? `, with ${c.from_[1]}% of that to the ${c.from_[0]}` : ", on every side"}. ${fast ? "In our test, speeding up or slowing did not tell which places kept growing." : `A fast builder adds ${FAST} acres or more.`}`, on: `June ${z}` });
 
   // 2. Cause
   const kind = c.size == null ? "" : c.size >= 300 ? "Mostly large sheds" : c.size >= 170 ? "A mix of sheds and houses" : "Mostly houses and small buildings";
-  const causes = [working.length && plural(working.length, "working factory or office", "working factories or offices"), made.length && plural(made.length, "project open or being built", "projects open or being built"), c.size >= 300 && "large sheds going up", map.ind && map.ind.ac >= 250 && `${n0(map.ind.ac)} acres of industrial land mapped within 5 km`].filter(Boolean);
-  q.push({ id: "cause", ask: "What is behind it?", state: causes.length >= 2 ? "good" : causes.length ? "warn" : "unknown", head: causes.length ? `${plural(causes.length, "cause")} found` : "No cause on record",
-    text: `${kind ? `${kind}: a new roof here averages ${n0(c.size)} sq m. ` : ""}${causes.length ? `On record: ${list(causes)}.` : "Nothing on our lists explains it. Ask what brought people here."}${map.ind && map.ind.top.length && map.ind.ac >= 250 ? ` The largest is ${map.ind.top[0][0]}.` : ""}`, on: kind ? `Roofs ${z}, projects Oct 2026, industrial land Dec 2026` : "Dec 2026" });
+  /* Only things close by that stood, or had a contract, while the roofs went up. */
+  const early = (o) => { const opens = o.q.ev.filter((e) => /pened/.test(e.k)).map((e) => e.d).sort(); return (o.q.s === "open" && !opens.length) || opens[0] <= CUT || o.q.ev.some((e) => e.k === "Contract stage" && e.d <= CUT); };
+  const about = made.filter((o) => o.d <= 5 && early(o)), plants = working.filter((i) => i.km <= 5), ind = map.ind && map.ind.ac >= 250 ? map.ind : null;
+  const causes = [about.length && plural(about.length, "big project that stood or had a contract by mid-2023", "big projects that stood or had contracts by mid-2023"), plants.length && plural(plants.length, "working factory or office", "working factories or offices"), ind && `${n0(ind.ac)} acres of industrial land on the map`].filter(Boolean);
+  q.push({ id: "cause", ask: "What could be behind it?", state: causes.length ? "none" : "unknown", head: causes.length ? `${plural(causes.length, "possible cause")} within 5 km` : "No cause on record",
+    text: `${kind ? `${kind}: a new roof here averages ${n0(c.size)} sq m. ` : ""}${causes.length ? `Nearby, not proven: ${list(causes)}.` : "Nothing on our lists within 5 km explains it. Ask what brought people here."}${ind && ind.top.length && ind.top[0][1] >= ind.ac / 4 ? ` That includes ${ind.top[0][0]}, ${n0(ind.top[0][1])} acres.` : ""}`, on: kind ? `Roofs ${z}, projects Oct 2026, industrial land Dec 2026` : "Dec 2026" });
 
   // 3. Price
   const rate = x.rates && x.rates.g != null ? x.rates.g : null, ask = x.ask && x.ask[0];
@@ -40,35 +46,38 @@ export function caseOf(p, x, near, years) {
 
   // 4. Supply
   const lay = x.rera ? x.rera.layouts : null, tight = c.open < 35;
-  q.push({ id: "supply", ask: "How much more can be built?", state: lay >= 15 || c.open >= 85 ? "warn" : "good", head: lay >= 15 ? "Many plots coming" : tight ? "Little open land left" : c.open >= 85 ? "Almost endless land" : "Some room left",
+  q.push({ id: "supply", ask: "How much more can be built?", state: lay >= 15 || c.open >= 85 ? "warn" : lay == null ? "unknown" : "good", head: lay >= 15 ? "Many plots coming" : tight ? `Little open land left${lay == null ? ", new plots unknown" : ""}` : c.open >= 85 ? "Almost endless land" : `Some room left${lay == null ? ", new plots unknown" : ""}`,
     text: `${c.open}% of the square is open land and ${c.built}% is built.${lay == null ? ` Plot layouts have not been read for ${p.s}, so new supply is unknown.` : ` ${lay ? plural(lay, "plot layout") : "No plot layouts"} registered within 5 km in the 14 weeks we could read in 2025.`}${c.open >= 85 ? " With this much land around, sellers have plenty of rivals." : ""}`, on: "Land 2021" });
 
   // 5. Delivery
-  const late = near.filter((o) => o.q.ev.some((e) => e.k === "Delayed")), old = hope[0], took = old && TOOK[old.q.t];
+  const late = near.filter((o) => o.q.s !== "open" && o.q.ev.some((e) => e.k === "Delayed")), old = hope[0], took = old && TOOK[old.q.t];
   q.push({ id: "delivery", ask: "Will the promises arrive?", state: !near.length ? "none" : hope.length > made.length ? "bad" : hope.length || late.length ? "warn" : "good",
     head: !near.length ? "No big promises here" : hope.length ? `${n0(hope.length)} of ${n0(near.length)} not on the ground` : late.length ? "On the ground, but late" : "On the ground",
     text: !near.length ? "None of the 186 big projects is within 15 km, so the growth does not hang on one." : `${made.length ? `${plural(made.length, "project")} within 15 km ${made.length === 1 ? "is" : "are"} open or being built. ` : ""}${late.length ? `${late.length} of ${near.length} ${late.length === 1 ? "has" : "have"} slipped before. ` : ""}${old ? `${old.q.n} was announced in ${old.q.ann}${took ? `. Ones of this kind that did open took about ${took[1]} years` : ""}.` : ""}`, on: near.length ? "24 Oct 2026" : "" });
 
   // 6. What could break it
   const risk = [c.ever >= 5 && `${c.ever}% of the square has been under water at some time since 1984`, c.steep >= 20 && `${c.steep}% is steep`, c.trees >= 30 && `${c.trees}% is under trees, which may be forest land`, c.open < 20 && "there is hardly any open land left to build on", map.guard && map.guard[0] <= 2 && `${map.guard[1]}${map.guard[2] ? `, ${map.guard[2]},` : ""} is ${map.guard[0]} km away, so ask if building is restricted`].filter(Boolean);
+  const risky = risk.join(". ").replace(/^./, (s) => s.toUpperCase()).replace(/\. ./g, (s) => s.toUpperCase());
   q.push({ id: "break", ask: "What could break it?", state: c.ever >= 15 || risk.length > 1 ? "bad" : risk.length ? "warn" : "good", head: risk.length ? (c.ever >= 5 ? "Water has stood here" : "Check the land") : "Nothing in the land itself",
-    text: `${risk.length ? `${risk.join(". ").replace(/^./, (s) => s.toUpperCase()).replace(/\. ./g, (s) => s.toUpperCase())}. ` : `Only ${c.ever}% has ever been under water since 1984, and ${c.steep}% is steep. `}Court cases, title and land type are not in our records.`, on: "1984 to 2021" });
+    text: `${risk.length ? `${risky}. ` : `Only ${c.ever}% has ever been under water since 1984, and ${c.steep}% is steep. `}Court cases, title and land type are not in our records.`, on: "1984 to 2021" });
 
   /* Where the signals pull apart. */
   const by = Object.fromEntries(q.map((o) => [o.id, o])), clash = [];
   if (rate != null && rate < 40 && roofs > 60) clash.push(`Roofs grew ${roofs}% but the official rate only ${rate}%. Either the register is behind, or buyers are not paying more. Two recent sale deeds would tell you which.`);
   if (rate >= 80 && speed === "Slowing") clash.push(`The official rate rose ${rate}% while building slowed. Some of the rise may already be spent.`);
   if (by.growth.state === "good" && !causes.length) clash.push("Building is strong but nothing on record explains it. That can be plain town growth, or plots built to sell.");
-  if (hope.length && by.growth.state === "good") clash.push(`Building is ${speed === "Speeding up" ? "speeding up" : "steady"} although ${hope[0].q.n} is ${hope[0].q.s === "dropped" ? "dropped" : hope[0].q.s === "stuck" ? "stuck" : "still on paper"}. So the growth came without it, and a seller who leans on it is adding a story.`);
+  const paper = hope.find((o) => o.q.s !== "dropped") || hope[0];
+  if (hope.length && fast) clash.push(`Building is ${speed === "Speeding up" ? "speeding up" : speed === "Slowing" ? "still fast" : "steady"} but ${paper.q.n} is ${paper.q.s === "dropped" ? "dropped" : paper.q.s === "stuck" ? "stuck" : "still on paper"}. Some of this building may be a bet on it. Ask what the area has without it.`);
   if (c.size >= 300 && c.open >= 60) clash.push("The new roofs are mostly factories and warehouses. They bring jobs, but house plots beside them may take years to be wanted.");
   if (lay >= 15 && by.growth.state === "good") clash.push(`Building is fast, and so is supply: ${n0(lay)} plot layouts in 14 weeks. You would be selling against all of them.`);
 
   /* The strongest reason not to buy here, worst first. */
   const against = c.ever >= 15 ? `${c.ever}% of this square has been under water. A cheap plot may be cheap for that reason.`
+    : risk.length > 1 ? `${risky}. Land like this can be hard to build on, or to sell.`
     : lay >= 15 ? `${n0(lay)} plot layouts were registered nearby in just 14 weeks. Too many plots can hold prices down for years.`
-    : speed === "Slowing" ? `The pace has already dropped, from ${n0(c.g1)} acres to ${n0(c.g2)} in three years. You could be arriving late.`
     : hope.length > made.length ? `More of the projects near here are on paper or stuck than on the ground.`
-    : !causes.length ? "Nobody can point to what is driving it. Growth without a known cause can stop without a warning."
+    : speed === "Slowing" && fast ? `The pace has dropped, from ${n0(c.g1)} acres in three years to ${n0(c.g2)}. That did not mean a stop in our test, but ask why.`
+    : !causes.length ? "Nothing on record shows what is driving it. Growth without a known cause can stop without a warning."
     : c.open >= 85 ? "There is open land in every direction. New plots can keep coming, so yours need not get scarce."
     : c.built >= 40 ? `${c.built}% of the square is already built. The cheap stage has probably passed.`
     : tight ? "Most of the open land is gone. Whoever bought early holds it, and will ask for the full price."
@@ -81,7 +90,7 @@ export function caseOf(p, x, near, years) {
 
   const change = [
     `New photos that show no new roofs since ${z}.`,
-    hope.length ? `Work starting at ${hope[0].q.n}, or the project being dropped for good.` : made.find((o) => o.q.s !== "open") ? `${made.find((o) => o.q.s !== "open").q.n} stopping, or slipping again.` : "A big employer or road being announced, with work on the ground.",
+    hope.length ? (hope[0].q.s === "dropped" ? `${hope[0].q.n} being revived, with land bought and work started.` : `Work starting at ${hope[0].q.n}, or the project being dropped for good.`) : made.find((o) => o.q.s !== "open") ? `${made.find((o) => o.q.s !== "open").q.n} stopping, or slipping again.` : "A big employer or road being announced, with work on the ground.",
     rate == null ? "Two registered sale deeds from this year, next to what brokers ask." : `Sale deeds from this year well below, or well above, ${rupee(x.rates.m)} a sq ft.`,
   ];
   return { q, clash: clash.slice(0, 3), against, change, four: c.four, n4: c.four ? c.four.reduce((a, b) => a + b, 0) : null };

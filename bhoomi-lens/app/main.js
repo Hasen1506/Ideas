@@ -40,6 +40,8 @@ async function go() {
     await view(root, arg);
     if (mine !== turn) return;
     app.replaceChildren(root);
+    const back = $(".back", root);
+    if (back && leave !== null) { back.setAttribute("aria-label", "Back"); back.onclick = (e) => { e.preventDefault(); history.back(); }; }
     root.dispatchEvent(new CustomEvent("shown"));
     const h1 = $("h1", root);
     document.title = id === "next" ? "Bhoomi Lens" : `${h1?.textContent || "Bhoomi Lens"} | Bhoomi Lens`;

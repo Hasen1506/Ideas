@@ -2,7 +2,7 @@ import { $, html, raw, day, n0, plural, rupee, km } from "../lib/util.js";
 import { next, load, store } from "../lib/data.js";
 import { wipe, bindWipes, tag, source, icon, CREDIT } from "./parts.js";
 import { tenths, whereabouts, placeRow, added3 } from "./next.js";
-import { caseOf, FOUR, ODDS4 } from "../lib/case.js";
+import { caseOf, FOUR, ODDS4, FAST } from "../lib/case.js";
 
 /* Year each 50 m patch first filled with roofs, drawn over the photograph. */
 function arrivals(canvas, grid) {
@@ -77,10 +77,10 @@ export async function placeView(el, id) {
       <p class="lead" style="margin-top:12px">Inside this 6 km square, roofs covered <b class="num">${n0(p.b[0])} acres</b> in ${years[0]} and <b class="num">${n0(p.b[last])}</b> in ${years[last]}.</p>
       <div style="margin-top:14px">${raw(yearChart(p.b, years))}</div></div>
     ${t && p.img ? html`<section class="pad stack"><h2>What probably came next</h2>
-      <p>The roof record stops in June ${years[last]}. Of places that looked like this in 2020, about <b>${t} in 10</b> stayed among India's fastest builders for three more years. By chance it would be 1 in 20.</p>
+      <p>The roof record stops in June ${years[last]}. ${p.g < FAST ? html`This place is not among India's fast builders: it added ${n0(p.g)} acres in three years, and the line is ${FAST}. Of places that looked like this in 2020, about <b>${t} in 10</b> became fast builders by 2023.` : html`Of places that looked like this in 2020, about <b>${t} in 10</b> were among India's fastest builders over the next three years.`} By chance it would be 1 in 20.</p>
       <div class="odds" role="img" aria-label="${t} in 10">${Array.from({ length: 10 }, (_, i) => raw(`<i class="${i < t ? "on" : ""}"></i>`))}</div>
       ${cs && cs.four ? html`<ul class="four4">${FOUR.map((f, i) => html`<li class="${cs.four[i] ? "yes" : "no"}">${f}<span class="vh">: ${cs.four[i] ? "yes" : "no"}</span></li>`)}</ul>
-      <p class="small soft">We tried 20 signs on the past and only these four improved the odds. With all four, ${Math.round(ODDS4.hit[4] * 100)} in 100 kept building fast. With one, ${Math.round(ODDS4.hit[1] * 100)}. This is about building, not price.</p>` : ""}
+      <p class="small soft">We tried 20 signs on the past and only these four improved the odds. ${p.g < FAST ? "They were tested on places already building fast, so they say less here." : `With all four, ${Math.round(ODDS4.hit[4] * 100)} in 100 kept building fast. With one, ${Math.round(ODDS4.hit[1] * 100)}.`} This is about building, not price.</p>` : ""}
       <h3>Seen since ${years[last]}</h3><ul class="since">${since.map((s) => html`<li><time>${s[0]}</time><span>${s[1]}</span></li>`)}</ul></section>` : ""}
     ${cs ? html`<section class="pad"><h2>Six questions to ask of it</h2><ul class="six">${cs.q.map((q) => html`<li class="${q.state}"><i aria-hidden="true"></i><div><p class="small soft">${q.ask}</p><h3><span class="vh">${{ good: "For: ", warn: "Caution: ", bad: "Against: ", unknown: "Not known: ", none: "" }[q.state]}</span>${q.head}</h3><p>${q.text}</p>${q.on ? html`<p class="small soft">As of: ${q.on}</p>` : ""}</div></li>`)}</ul></section>
     <section class="pad stack"><h2>Where the signs disagree</h2>${cs.clash.length ? html`<ul class="stack">${cs.clash.map((c) => html`<li class="note">${c}</li>`)}</ul>` : html`<p>Nothing on record pulls against the rest. That can also mean we hold too little.</p>`}</section>
@@ -90,7 +90,7 @@ export async function placeView(el, id) {
       ${near.length ? html`<ul class="stack">${near.slice(0, 5).map((o) => html`<li class="proj"><div class="row">${tag(o.q.s)}<span class="small soft num">${o.d < 1 ? "here" : `${Math.round(o.d)} km away`}</span></div><b>${o.q.n}</b><p class="small">${o.q.status}</p>${source(o.q.u)}</li>`)}</ul>` : html`<p>None of the ${n0(projects.length)} big projects on record is within 15 km. The building here has some other cause, so ask locally what it is.</p>`}
       <h3>On the RERA register</h3>${register(p, x, reg)}
       ${m ? html`<h3>Getting there</h3><ul class="facts"><li><b class="num">${far(m.hw)}</b><span>to a national highway or expressway</span></li><li><b class="num">${far(m.stn[0])}</b><span>to ${m.stn[1] ? `${m.stn[1]} ${m.stn[2]} station` : `a ${m.stn[2]} station`}</span></li>${m.air[0] <= 60 && m.air[1] ? html`<li><b class="num">${far(m.air[0])}</b><span>to ${m.air[1]}</span></li>` : ""}</ul>
-      <p class="small soft">Sellers lead with these. Tested on the past, being near a highway, station, airport or factory area did not make fast building any likelier to last.</p>` : ""}
+      <p class="small soft">Sellers lead with these. In our test on the past, being near a highway, station or airport made no steady difference to whether fast building lasted.</p>` : ""}
       ${events.length ? html`<details><summary class="link">The dated record</summary><ul class="events">${events.map((e) => html`<li><time>${day(e.d)}</time><div><b>${e.h}</b><p class="small">${e.n} ${source(e.u)}</p></div></li>`)}</ul></details>` : ""}</section>
     ${x && x.rates ? html`<section class="pad stack"><h2>Official land rates here</h2><p>In ${x.rates.v}, the typical street is <b class="num">${rupee(x.rates.m)}</b> a sq ft${x.rates.g != null ? html`. The same streets ${x.rates.g > 0 ? `rose ${x.rates.g}%` : x.rates.g < 0 ? `fell ${-x.rates.g}%` : "did not move"} between the 2017 and 2024 registers` : ""}.</p><p class="small soft">The government sets these rates for stamp duty. Most were raised together across the state, so a rise here says little about demand.</p><a class="btn wide" href="#quote-${x.rates.id}">Check a quote in ${x.rates.v}</a></section>` : ""}
     <section class="pad"><h2>Check on the ground</h2><ul class="checks">${[

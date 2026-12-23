@@ -7,8 +7,8 @@ export async function freshView(el) {
   const F = await next("fresh");
   el.innerHTML = html`<div class="pad" style="padding-top:14px"><a class="link" href="#next">Where next</a>
       <h1>How new is each layer?</h1>
-      <p class="lead" style="margin-top:12px">The roof measurements stop in June 2023. Everything else here is newer.</p></div>
-    <ol class="layers pad" style="padding-top:14px">${F.layers.map((l) => html`<li class="${l.id === "roofs" ? "old" : ""}"><time>${l.on ? day(l.on) : "Live"}</time><div><h3>${l.n}</h3><p style="margin-top:4px">${l.t} ${l.u ? source(l.u) : ""}</p></div></li>`)}</ol>
+      <p class="lead" style="margin-top:12px">Roof measurements stop in June 2023. Open land and water stop in 2021. Everything else is newer.</p></div>
+    <ol class="layers pad" style="padding-top:14px">${F.layers.map((l) => html`<li class="${["roofs", "cover", "water"].includes(l.id) ? "old" : ""}"><time>${l.on ? day(l.on) : "Live"}</time><div><h3>${l.n}</h3><p style="margin-top:4px">${l.t} ${l.u ? source(l.u) : ""}</p></div></li>`)}</ol>
     <section class="pad stack" style="border-top:1.5px solid var(--ink)"><h2>What this means for you</h2>
       <p>A place can have slowed, or a new one started, since June 2023. The 2026 photo is the quickest check, and standing there is the best one.</p>
       <p class="small soft">All of it was last read on ${day(F.read)}. Nothing updates by itself after that except the street map.</p></section>`.s;

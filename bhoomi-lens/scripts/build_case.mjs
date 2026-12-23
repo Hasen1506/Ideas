@@ -18,5 +18,6 @@ for (const p of D.places) {
   tally["against: " + c.against.replace(/[\d,.]+/g, "N").slice(0, 60)] = (tally["against: " + c.against.replace(/[\d,.]+/g, "N").slice(0, 60)] || 0) + 1;
   tally["disagreements " + c.clash.length] = (tally["disagreements " + c.clash.length] || 0) + 1;
 }
+D.promised = [projects.filter((q) => ["paper", "stuck", "dropped"].includes(q.s)).length, projects.length];
 fs.writeFileSync(path.join(N, "places.json"), JSON.stringify(D));
 if (process.argv.includes("--tally")) console.log(Object.entries(tally).sort().map((e) => e.join("  ")).join("\n"));

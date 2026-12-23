@@ -133,7 +133,7 @@ nav.tabs svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stro
 .tag.build { background: linear-gradient(90deg, var(--ink) 0 8px, transparent 8px); padding-left: 15px; }
 .tag.paper { border-style: dashed; }
 .tag.stop { border-color: var(--kumkum); color: var(--kumkum); }
-.src { font-size: 14px; font-weight: 600; }
+.src { font-size: 14px; font-weight: 600; display: inline-block; padding-block: 12px; margin-block: -12px; }
 
 .checks li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; padding-block: 11px; border-top: 1.5px solid var(--rule); }
 .checks li:first-child { border-top: 0; }
@@ -322,6 +322,7 @@ h1:focus, #result:focus { outline: none; box-shadow: none; }
 
 .facts { display: grid; gap: 6px; } .facts li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; }
 .race .row { flex-wrap: nowrap; align-items: baseline; }
-.maptop .row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -12px; padding-inline: 12px; }
-.maptop .row::-webkit-scrollbar { display: none; }
-.maptop .btn { flex: none; }
+.maptop .row { gap: 6px; }
+.maptop .btn { padding-inline: 11px; }
+
+.maplibregl-ctrl-group button { width: 44px; height: 44px; }

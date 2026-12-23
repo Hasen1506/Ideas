@@ -70,6 +70,10 @@ try {
 
   await open("#map"); await page.locator("#map canvas").waitFor({ timeout: 20000 });
   assert.match(await page.locator("#dates").innerText(), /June 2023/);
+  for (const l of ["proj", "ind", "sites"]) { // each layer turns on, and none of them throws
+    const b = page.locator(`[data-l="${l}"]`); await b.click(); await page.waitForTimeout(400); assert.equal(await b.getAttribute("aria-pressed"), "true", l);
+  }
+  assert.ok(await page.locator("#pkey").isVisible(), "the project colours are explained");
   await page.goto(url + "#pt=13.08,80.26"); await page.waitForURL(/atlas\.html#pt=/, { timeout: 15000 });
   assert.deepEqual(errors, []); assert.deepEqual(missing.filter((m) => !/favicon/.test(m)), []);
   console.log("New app browser checks passed");

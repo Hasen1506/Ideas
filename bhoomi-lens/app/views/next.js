@@ -28,7 +28,7 @@ export async function findTowns(text, limit = 6) {
 }
 
 export const added3 = (p) => p.g ?? p.b[p.b.length - 1] - p.b[p.b.length - 4];
-const SAY = { g: ["for", "+"], w: ["caution", "!"], b: ["against", "\u2212"], u: ["not known", "?"], n: ["does not apply", "\u00b7"] };
+const SAY = { g: ["for", "+"], w: ["caution", "!"], b: ["against", "\u2212"], u: ["not known", "?"], n: ["no mark either way", "\u00b7"] };
 /* The six answers as a strip, always in the same order. */
 export function strip(m) {
   const n = {}; for (const k of m) n[k] = (n[k] || 0) + 1;
@@ -42,8 +42,8 @@ export const placeRow = (p, years, extra = "", rank = 0) => html`<li><a class="p
 
 const REACH = [30, 60, 120];
 export async function nextView(el) {
-  const [D, projects] = await Promise.all([next("places"), next("projects")]);
-  const states = D.states, waiting = projects.filter((p) => ["paper", "stuck", "dropped"].includes(p.s)).length, z = D.years[D.years.length - 1];
+  const D = await next("places");
+  const states = D.states, [waiting, total] = D.promised, z = D.years[D.years.length - 1];
   if (state.region && !states.some((s) => s.n === state.region)) state.region = "";
   if (!["most", "start"].includes(state.lens)) state.lens = "most";
   el.innerHTML = html`<div class="mast"><a class="brand" href="#next">Bhoomi Lens</a><a class="small" href="#fresh">How new is this?</a></div>
@@ -60,7 +60,7 @@ export async function nextView(el) {
     <ol class="places pad" id="places"></ol>
     <div class="pad" id="moreBox"></div>
     <section class="pad" style="margin-top:22px;border-top:1.5px solid var(--ink)"><h2>Before you believe it</h2><div style="margin-top:8px">
-      <a class="go2" href="#promises"><span><b>Promised is not built</b>${n0(waiting)} of ${n0(projects.length)} big projects have nothing on the ground, are stuck or were dropped.</span>${icon("back")}</a>
+      <a class="go2" href="#promises"><span><b>Promised is not built</b>${n0(waiting)} of ${n0(total)} big projects have nothing on the ground, are stuck or were dropped.</span>${icon("back")}</a>
       <a class="go2" href="#replay"><span><b>Could you have picked them in 2020?</b>See four places as they looked then, choose one, and find out.</span>${icon("back")}</a>
       <a class="go2" href="#tested"><span><b>Does this ranking work?</b>20 signs tried, 4 kept, and where it failed.</span>${icon("back")}</a></div></section>
     <section class="pad stack"><h2>What this can't tell you</h2>

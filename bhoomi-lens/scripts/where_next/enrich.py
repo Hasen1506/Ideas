@@ -6,11 +6,12 @@ def G3(lon,lat):
 DN='/home/claude/ideas/bhoomi-lens/data/next/'; J=lambda f:json.load(open(f))
 lu=np.load('geo/lu.npz',allow_pickle=True); lu={k:lu[k] for k in lu.files}; inf=np.load('geo/inf.npz',allow_pickle=True); inf={k:inf[k] for k in inf.files}
 tr=lambda x,y:cKDTree(G3(x,y)); road=np.load('geo/road.npz')['p']; RT=tr(road[:,0],road[:,1])
+NOFLY=re.compile(r'Safdarjung|Begumpet|Jakkur|Behala|Sarsawa|Kota |Patiala|Narnaul|Bhilai|Warangal|Dhanbad|Kailashahar|Comilla|Bhadrapur|Simara|^Rajkot Airport$|Sahnewal|Ambikapur|Rupsi|Pasighat|Pakyong|Shimla|Homalin|Chorhata') # no regular flights that we know of, or across a border
 ok=lambda n:bool(re.match(r"^[A-Za-z][A-Za-z0-9 .,&'()/-]{3,47}$",n)) and not re.search(r'\d{4,}|https?|www',n)
 def pick(m): return dict(x=lu['x'][m],y=lu['y'][m],a=lu['ac'][m],n=lu['nm'][m],u=lu['up'][m],c=lu['cls'][m],t=tr(lu['x'][m],lu['y'][m]))
 I=pick(lu['i']); K=pick(lu['c']&(lu['up']>='2024-01-01')&(lu['ac']>=.25)); G=pick(lu['p']&(lu['ac']>40))
 s=np.isin(inf['cls'],['railway_station','railway_halt','subway_station']); SX,SY,SN,SC=inf['x'][s],inf['y'][s],inf['nm'][s],inf['cls'][s]; S=tr(SX,SY)
-a=np.isin(inf['cls'],['airport','international_airport','regional_airport'])&np.array([bool(re.search('airport|aerodrome',n,re.I)) for n in inf['nm']]); AX=[inf[k][a] for k in('x','y','nm')]; AT=tr(AX[0],AX[1])
+a=np.isin(inf['cls'],['airport','international_airport','regional_airport'])&np.array([bool(re.search('airport',n,re.I)) and not NOFLY.search(n) for n in inf['nm']]); AX=[inf[k][a] for k in('x','y','nm')]; AT=tr(AX[0],AX[1])
 D=J(DN+'places.json'); tot=[0]*4
 for p in D['places']:
     me=G3(p['x'],p['y']); f=f"{DN}p/{p['id']}.json"; x=J(f); m={}
