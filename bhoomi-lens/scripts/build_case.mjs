@@ -4,14 +4,32 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { caseOf } from "../app/lib/case.js";
+import { caseOf, landRisks } from "../app/lib/case.js";
 import { km } from "../app/lib/util.js";
 const N = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), "data/next");
 const read = (f) => JSON.parse(fs.readFileSync(path.join(N, f), "utf8"));
 const D = read("places.json"), projects = read("projects.json"), tally = {};
 export const nearTo = (p) => projects.map((q) => ({ q, d: Math.min(...q.line.map((c) => km([p.x, p.y], c)), 9999) })).filter((o) => o.d <= 15).sort((a, b) => a.d - b.d);
+/* Collected outside this repo; each file is optional. SINCE is a tested estimate
+ * of change after June 2023, NEAR the closest mapped station, hospital and bank. */
+const extra = (f) => { try { return read(f); } catch { return {}; } };
+const SINCE = extra("since.json"), NEAR = extra("daily.json");
+
+/* The few numbers a verdict needs, so the list never opens 300 files. */
+function facts(p, x) {
+  const c = x.case, near = nearTo(p), made = near.filter((o) => ["open", "part", "build"].includes(o.q.s)), hope = near.filter((o) => !made.includes(o)), ask = (x.ask || []).filter((a) => a.km <= 5)[0];
+  const paper = hope.find((o) => o.q.s !== "dropped") || hope[0];
+  return {
+    sz: c.size, op: c.open, g1: c.g1, risk: landRisks(c, x.map), ev: c.ever, four: c.four,
+    pr: [made.length, hope.length, paper ? paper.q.n : "", paper ? paper.q.s : ""],
+    ind: x.map ? x.map.ind.ac : 0, lay: x.rera ? x.rera.layouts : null, reg: x.rera ? x.rera.b : null,
+    rate: x.rates ? [x.rates.m, x.rates.v, x.rates.id] : null, ask: ask ? [ask.r, ask.n, ask.km] : null,
+    since: SINCE[p.id] || null, near: NEAR[p.id] || null,
+  };
+}
 for (const p of D.places) {
   const c = caseOf(p, read(`p/${p.id}.json`), nearTo(p), D.years);
+  p.k = facts(p, read(`p/${p.id}.json`));
   p.m = c.q.map((q) => ({ good: "g", warn: "w", bad: "b", unknown: "u", none: "n" })[q.state]).join("");
   p.no = c.against;
   for (const q of c.q) { const k = `${q.id}: ${q.head.replace(/^\d+/, "N")}`; tally[k] = (tally[k] || 0) + 1; }

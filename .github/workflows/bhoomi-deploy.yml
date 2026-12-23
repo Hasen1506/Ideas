@@ -43,7 +43,8 @@ jobs:
           # Street rates are cut into one small file per registration office, so
           # the public app needs no server. The checks stop a bad build here.
           node bhoomi-lens/scripts/build_streets.mjs
-          node --test bhoomi-lens/tests/next.test.mjs
+          node bhoomi-lens/scripts/build_news.mjs   # the weekly re-check's headlines
+          node --test bhoomi-lens/tests/next.test.mjs bhoomi-lens/tests/quote.test.mjs bhoomi-lens/tests/decide.test.mjs
           mkdir -p _site/bhoomi-lens/data
           cd bhoomi-lens
           cp -a index.html atlas.html manifest.webmanifest app css js vendor docs README.md ../_site/bhoomi-lens/

@@ -39,7 +39,7 @@ export async function promisesView(el) {
     $("#more", el).hidden = all.length <= rows.length; $("#more", el).textContent = `Show ${all.length - rows.length} more`;
     $("#count", el).textContent = `${GROUP[state.g]}: ${plural(all.length, "project")}, longest wait first`;
   };
-  el.innerHTML = html`<div class="pad" style="padding-top:14px"><a class="link" href="#next">Where next</a>
+  el.innerHTML = html`<div class="pad" style="padding-top:14px"><a class="link" href="#next">Find a place</a>
       <h1>Promised is not built</h1>
       <p class="lead soft" style="margin-top:12px">${n0(list.length)} big projects across India, sorted by what stands on the ground.</p></div>
     <div class="pad stack" style="padding-block:18px 6px">

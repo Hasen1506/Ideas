@@ -17,6 +17,9 @@ export const TOOK = { airport: [12, 6], expressway: [15, 7], metro: [5, 11], ind
 
 const list = (a) => a.join(", ").replace(/, ([^,]*)$/, " and $1");
 
+/* What the land itself might do to a buyer. Two of these, or standing water, is a reason to skip. */
+export const landRisks = (c, map = {}) => [c.ever >= 5 && `${c.ever}% of the square has been under water at some time since 1984`, c.steep >= 20 && `${c.steep}% is steep`, c.trees >= 30 && `${c.trees}% is under trees, which may be forest land`, c.open < 20 && "there is hardly any open land left to build on", map.guard && map.guard[0] <= 2 && `${map.guard[1]}${map.guard[2] ? `, ${map.guard[2]},` : ""} is ${map.guard[0]} km away, so ask if building is restricted`].filter(Boolean);
+
 export function caseOf(p, x, near, years) {
   const c = x.case, last = p.b.length - 1, z = years[last], q = [];
   const made = near.filter((o) => ["open", "part", "build"].includes(o.q.s)), hope = near.filter((o) => !made.includes(o));
@@ -25,7 +28,7 @@ export function caseOf(p, x, near, years) {
   // 1. Growth
   const fast = c.g2 >= FAST, pace = c.g2 / Math.max(c.g1, 1), speed = pace > 1.2 ? "Speeding up" : pace < 0.8 ? "Slowing" : "Steady";
   q.push({ id: "growth", ask: "Is building speeding up?", state: fast ? "good" : "warn", head: fast ? speed : "Not a fast builder",
-    text: `${n0(c.g2)} acres of new roof from 2020 to ${z}, against ${n0(c.g1)} in the three years before. Around it, out to 7 km, roofs grew ${c.ring}%${c.from_ ? `, with ${c.from_[1]}% of that to the ${c.from_[0]}` : ", on every side"}. ${fast ? "In our test, speeding up or slowing did not tell which places kept growing." : `A fast builder adds ${FAST} acres or more.`}`, on: `June ${z}` });
+    text: `${n0(c.g2)} acres of new roof from 2020 to ${z}, against ${n0(c.g1)} in the three years before. Around it, out to 7 km, roofs grew ${c.ring}%${c.from_ ? `, with ${c.from_[1]}% of that to the ${c.from_[0]}` : ", on every side"}. ${fast ? "In our test, speeding up or slowing did not tell which places kept growing." : `A fast builder adds ${FAST} acres or more.`}`, on: `${z}` });
 
   // 2. Cause
   const kind = c.size == null ? "" : c.size >= 300 ? "Mostly large sheds" : c.size >= 170 ? "A mix of sheds and houses" : "Mostly houses and small buildings";
@@ -56,7 +59,7 @@ export function caseOf(p, x, near, years) {
     text: !near.length ? "None of the 186 big projects is within 15 km, so the growth does not hang on one." : `${made.length ? `${plural(made.length, "project")} within 15 km ${made.length === 1 ? "is" : "are"} open or being built. ` : ""}${late.length ? `${late.length} of ${near.length} ${late.length === 1 ? "has" : "have"} slipped before. ` : ""}${old ? `${old.q.n} was announced in ${old.q.ann}${took ? `. Ones of this kind that did open took about ${took[1]} years` : ""}.` : ""}`, on: near.length ? "24 Oct 2026" : "" });
 
   // 6. What could break it
-  const risk = [c.ever >= 5 && `${c.ever}% of the square has been under water at some time since 1984`, c.steep >= 20 && `${c.steep}% is steep`, c.trees >= 30 && `${c.trees}% is under trees, which may be forest land`, c.open < 20 && "there is hardly any open land left to build on", map.guard && map.guard[0] <= 2 && `${map.guard[1]}${map.guard[2] ? `, ${map.guard[2]},` : ""} is ${map.guard[0]} km away, so ask if building is restricted`].filter(Boolean);
+  const risk = landRisks(c, map);
   const risky = risk.join(". ").replace(/^./, (s) => s.toUpperCase()).replace(/\. ./g, (s) => s.toUpperCase());
   q.push({ id: "break", ask: "What could break it?", state: c.ever >= 15 || risk.length > 1 ? "bad" : risk.length ? "warn" : "good", head: risk.length ? (c.ever >= 5 ? "Water has stood here" : "Check the land") : "Nothing in the land itself",
     text: `${risk.length ? `${risky}. ` : `Only ${c.ever}% has ever been under water since 1984, and ${c.steep}% is steep. `}Court cases, title and land type are not in our records.`, on: "1984 to 2021" });

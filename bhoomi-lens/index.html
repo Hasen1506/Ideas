@@ -3,17 +3,18 @@
 <head>
   <meta charset="utf-8">
   <title>Bhoomi Lens</title>
-  <meta name="claude:search" content="A phone app about land in India. It ranks places where building is measurably spreading, with satellite photos from 2018 and 2026 side by side, dated projects that are built, delayed or dropped, a replay of 2020, and a check of a Tamil Nadu plot quote against official street rates.">
-  <meta name="description" content="Where building is really spreading in India, seen from space, with what is promised, what is built and what could stop it.">
+  <meta name="claude:search" content="A phone app for people buying land in India. Give a budget, a purpose and a town, and it says which building hotspots to go and look at, which to wait on and which to skip, with the evidence, a visit plan, a report to send, a map, and a check of a broker's price.">
+  <meta name="description" content="Give your budget and town. See which building hotspots in India to visit, wait on or skip, and why.">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#261a63">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="app/icon.svg" type="image/svg+xml">
   <link rel="preload" href="app/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="app/app.css">
+  <link rel="stylesheet" href="app/quote.css">
 </head>
 <body>
-  <main id="app"><div class="pad" style="padding-top:28px"><h1>Where is India building next?</h1><p class="lead soft" style="margin-top:12px">Loading the places...</p></div></main>
+  <main id="app"><div class="pad" style="padding-top:28px"><h1>Where should your land money go?</h1><p class="lead soft" style="margin-top:12px">Loading the places...</p></div></main>
   <nav class="tabs" aria-label="Main"><ul id="tabs"></ul></nav>
   <noscript><p style="padding:20px">Bhoomi Lens needs JavaScript to read its place and street records.</p></noscript>
   <script type="module" src="app/main.js"></script>

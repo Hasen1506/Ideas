@@ -40,22 +40,31 @@ try {
   };
   for (const h of ["", "#promises", "#replay", "#quote", "#saved", "#tested", "#fresh"]) { await open(h); await fits(h || "next"); }
 
-  await open("#next");
-  await page.locator("#near").fill("hosur"); await page.locator("#hits button").first().click();
-  assert.match(await page.locator("#self").innerText(), /Hosur itself/); assert.match(await page.locator("#lensNote").innerText(), /km of Hosur/);
-  await page.locator(".place").first().click();
-  await page.locator(".view-place h1").waitFor(); await fits("place");
-  await page.locator("#save").click();
-  await page.goto(url + "#saved"); await page.locator(".compare").waitFor(); await fits("saved with a place");
+  await open("#next"); // three questions, a short list, and an answer for one place
+  await page.locator("#show").click(); assert.match(await page.locator("#need").innerText(), /how much you have/);
+  await page.locator('[data-sum="2500000"]').click(); await page.locator('[data-use="home"]').click();
+  await page.locator("#near").fill("jaipur"); await page.locator("#hits button").first().click(); await fits("questions");
+  await page.locator("#show").click(); await page.locator(".picks .pick").first().waitFor(); await fits("short list");
+  assert.match(await page.locator(".briefbar").innerText(), /25 lakh/); assert.match(await page.locator(".pick").first().innerText(), /km from Jaipur|At Jaipur/);
+  await page.locator(".pick").first().click(); await page.locator(".view-place h1").waitFor(); await fits("place");
+  assert.equal(await page.locator(".rules li").count(), 7);
+  for (const f of await page.locator(".fold > summary").all()) await f.click(); await fits("place, all open");
+  const limit = await page.locator("#verdict").innerText(); await page.locator('[data-plot="600"]').click(); assert.notEqual(await page.locator("#verdict").innerText(), limit, "a smaller plot raises the limit");
+  await page.locator('[data-lang="hi"]').click(); assert.match(await page.locator("#verdict").innerText(), /जाकर देखें|अभी रुकें|छोड़ दें/); await page.locator('[data-lang="en"]').click();
+  await page.locator("#save").click(); const id = (await page.evaluate(() => location.hash)).slice(7);
+  await open("#visit-" + id); await fits("visit"); await page.locator("#v0").check(); assert.match(await page.locator("#prog").innerText(), /^1 of/);
+  await page.locator("#px").fill("45 lakh for 1200"); await page.locator("#hear button").first().click(); assert.match(await page.locator("#heardList").innerText(), /3,750/);
+  await open("#report-" + id); await fits("report"); assert.match(await page.locator(".report").innerText(), /3,750/); await page.locator("#pic").click(); await page.locator("#shot img").waitFor();
+  await page.evaluate((q) => { localStorage.setItem("bhoomi.places", JSON.stringify([q, "bhamboli-pune"])); localStorage.setItem("bhoomi.looked", JSON.stringify({ prev: null, cur: "2026-01-01" })); }, id);
+  await open("#saved"); await page.locator(".vs").waitFor(); await fits("saved and compared"); assert.match(await page.locator("#app").innerText(), /new since you last looked|Nothing new/);
 
   await open("#quote");
   await page.locator("#price").fill("45 lakh"); await page.locator("#area").fill("1200 sqft"); await page.locator("#place").fill("ஓசூர்");
   await page.locator("#placeHits button").first().click(); await page.locator("#check").click(); await page.locator("#result h2").waitFor();
-  await page.locator(".paste summary").click(); await page.locator("#msg").fill("DTCP plot at Guduvanchery 1200 sqft 45 lakhs"); await page.locator("#readMsg").click();
-  assert.equal(await page.locator("#result").count(), 0, "a pasted message must not be judged against the last village");
-  assert.match(await page.locator("#found").innerText(), /Found the price, plot size and place/);
-  await page.locator("#placeHits button").first().click(); await page.locator("#check").click();
-  await page.locator("#result h2").waitFor(); await fits("quote answer");
+  await page.locator("#msg").fill("DTCP plot at Guduvanchery 1200 sqft 45 lakhs");
+  await page.locator(".sum", { hasText: "Guduvanchery" }).waitFor();
+  assert.match(await page.locator("#found").innerText(), /Read: ₹45 lakh and 1200 sq ft/);
+  await fits("quote answer");
   await page.locator("#price").fill("90 lakh"); assert.equal(await page.locator("#result").count(), 0, "an edited quote must drop the old verdict");
   await page.locator("#check").click(); await page.locator("#result h2").waitFor();
   assert.match(await page.locator("#result h2").innerText(), /times the official rate/);
@@ -69,7 +78,7 @@ try {
   assert.match(await page.locator("h1").innerText(), /The ranking got \d/);
 
   await open("#map"); await page.locator("#map canvas").waitFor({ timeout: 20000 });
-  assert.match(await page.locator("#dates").innerText(), /June 2023/);
+  assert.match(await page.locator("#dates").innerText(), /Roofs: to 2023/);
   for (const l of ["proj", "ind", "sites"]) { // each layer turns on, and none of them throws
     const b = page.locator(`[data-l="${l}"]`); await b.click(); await page.waitForTimeout(400); assert.equal(await b.getAttribute("aria-pressed"), "true", l);
   }

@@ -6,11 +6,11 @@
 const VERSION = "dev";
 const SHELL = "bhoomi-shell-" + VERSION, DATA = "bhoomi-data-" + VERSION;
 const CORE = ["./", "index.html", "app/app.css", "app/main.js", "app/lib/util.js", "app/lib/data.js", "app/lib/sound.js", "app/lib/quote.js",
-  "app/views/parts.js", "app/views/next.js", "app/views/place.js", "app/views/quote.js", "app/views/table.js", "app/views/saved.js", "app/views/promises.js", "app/views/replay.js", "app/views/tested.js", "app/views/fresh.js", "app/views/map.js", "app/lib/case.js",
+  "app/views/parts.js", "app/views/next.js", "app/views/place.js", "app/views/quote.js", "app/views/table.js", "app/views/saved.js", "app/views/promises.js", "app/views/replay.js", "app/views/tested.js", "app/views/fresh.js", "app/views/map.js", "app/lib/case.js", "app/lib/decide.js", "app/lib/lang.js", "app/lib/watch.js", "app/lib/spots.js", "app/lib/share.js", "app/lib/basemap.js", "app/views/visit.js", "app/views/report.js", "app/map.css", "app/quote.css",
   "app/fonts/anek-latin.woff2", "app/fonts/anek-latin-ext.woff2", "app/icon.svg", "data/next/places.json", "data/next/projects.json", "data/next/ground.json",
-  "data/next/fresh.json", "data/next/tested.json", "data/next/replay.json"];
+  "data/next/fresh.json", "data/next/tested.json", "data/next/news.json", "data/next/units.json"];
 /* Bigger files follow once the app is open, so the first visit stays light. */
-const LATER = ["data/next/towns.json", "data/next/land.json", "data/next/cells.json", "data/streets/index.json", "vendor/maplibre/maplibre-gl.mjs", "vendor/maplibre/maplibre-gl-worker.mjs", "vendor/maplibre/maplibre-gl.css"];
+const LATER = ["data/next/base/over.json", "data/next/replay.json", "data/next/towns.json", "data/next/land.json", "data/next/cells.json", "data/streets/index.json", "vendor/maplibre/maplibre-gl.mjs", "vendor/maplibre/maplibre-gl-worker.mjs", "vendor/maplibre/maplibre-gl.css"];
 const KEEP = 400; // photos and street files held at once
 
 self.addEventListener("install", (e) => {
@@ -35,9 +35,8 @@ async function first(request) { // phone first
   if (hit) return hit;
   const r = await fetch(request);
   if (r.ok) {
-    await c.put(request, r.clone());
-    const keys = await c.keys();
-    if (keys.length > KEEP) await c.delete(keys[0]);
+    const copy = r.clone(); // kept aside, so a slow save never holds back the screen
+    c.put(request, copy).then(() => c.keys()).then((keys) => keys.length > KEEP && c.delete(keys[0])).catch(() => {});
   }
   return r;
 }

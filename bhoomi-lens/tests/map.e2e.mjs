@@ -40,7 +40,7 @@ try {
   for (const c of [0, 1, 2, 3, 4]) assert.ok((await drawn(`base-road${c}`)).length, `road class ${c} at Chennai`);
   assert.ok((await drawn("big")).includes("Chennai")); assert.ok((await drawn("small")).length > 5, "suburb names");
   assert.ok((await drawn("cells")).length > 20);
-  assert.match(await page.locator("#dates").innerText(), /June 2023.*Streets: Dec 2026/);
+  assert.match(await page.locator("#dates").innerText(), /Roofs: to 2023.*Streets: Dec 2026/);
   await go([77.83, 12.73], 13);
   assert.ok((await drawn("stop")).length, "a station at Hosur"); assert.match(await page.locator("#streets").innerText(), /^Streets: Dec 2026/);
 

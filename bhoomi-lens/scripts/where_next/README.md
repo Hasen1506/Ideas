@@ -14,3 +14,11 @@ Order of work:
 8. `export.py`, then `enrich.py`, then `node ../build_case.mjs`: write `data/next/`. Always run these three together, in this order.
 9. `tested.py`: write the "Does the ranking work?" and "How new is each layer?" pages.
 10. `replay_*.py`, `outside.py`, `follow.py`: the 2020 replay, the check against RERA layouts, and whether building followed promised projects.
+
+## Later layers
+
+- `since.json`: stronger, middle or weaker change in Sentinel-2 images, early 2023 to early 2026, for 299 places. An estimate: it added to roof history on held-out years (rank correlation 0.61 to 0.70) but fails as a measure of its own, so it is never shown as acres.
+- `daily.json`: km to the nearest mapped station, hospital, bank and school (Overture Maps, 16 Dec 2026).
+- `verdict_test.py`: stands in 2020 and scores the two growth checks behind Go, Wait and Skip.
+- `basemap.py`: the map that lives inside the app.
+- `../build_news.mjs`: two headlines per project from the weekly re-check, rebuilt at every deploy.

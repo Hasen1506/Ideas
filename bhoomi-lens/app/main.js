@@ -1,19 +1,21 @@
 import { $, html } from "./lib/util.js";
 import { icon } from "./views/parts.js";
 
-const TABS = [["next", "Next", "Where next"], ["map", "Map", "Map"], ["replay", "Replay", "Replay 2020"], ["quote", "Quote", "Check a quote"], ["saved", "Saved", "Saved"]];
+const TABS = [["next", "Find", "Find a place"], ["map", "Map", "Map"], ["quote", "Quote", "Check a quote"], ["saved", "Saved", "Saved"]];
 const VIEWS = {
   next: () => import("./views/next.js").then((m) => m.nextView),
   place: () => import("./views/place.js").then((m) => m.placeView),
   map: () => import("./views/map.js").then((m) => m.mapView),
   replay: () => import("./views/replay.js").then((m) => m.replayView),
   quote: () => import("./views/quote.js").then((m) => m.quoteView),
+  visit: () => import("./views/visit.js").then((m) => m.visitView),
+  report: () => import("./views/report.js").then((m) => m.reportView),
   saved: () => import("./views/saved.js").then((m) => m.savedView),
   promises: () => import("./views/promises.js").then((m) => m.promisesView),
   fresh: () => import("./views/fresh.js").then((m) => m.freshView),
   tested: () => import("./views/tested.js").then((m) => m.testedView),
 };
-const HOME = { place: "next", promises: "next", tested: "next", fresh: "next" };
+const HOME = { place: "next", visit: "next", report: "next", replay: "next", promises: "next", tested: "next", fresh: "next" };
 const app = $("#app");
 let turn = 0, leave = null;
 const scrolls = new Map();
@@ -46,7 +48,7 @@ async function go() {
     const h1 = $("h1", root);
     document.title = id === "next" ? "Bhoomi Lens" : `${h1?.textContent || "Bhoomi Lens"} | Bhoomi Lens`;
     if (leave !== null && h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }
-    scrollTo(0, id === "next" ? scrolls.get(hash) || 0 : 0);
+    scrollTo(0, id === "next" || id === "place" ? scrolls.get(hash) || 0 : 0);
   } catch (e) {
     if (mine !== turn) return;
     console.error(e);
