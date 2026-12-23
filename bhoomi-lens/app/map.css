@@ -1,0 +1,25 @@
+/* The map screen. MapLibre reads the weight from the family name, see lib/basemap.js. */
+@font-face { font-family: "Anek Semibold"; src: url(fonts/anek-latin.woff2) format("woff2"); font-weight: 100 800; unicode-range: U+0020-024F, U+2010-2026, U+2212; }
+@font-face { font-family: "Anek Semibold"; src: url(fonts/anek-latin-ext.woff2) format("woff2"); font-weight: 100 800; unicode-range: U+0101, U+012B, U+016B, U+20B9; }
+
+.view-map .maptop { display: grid; gap: 6px; pointer-events: none; }
+.view-map .maptop > * { pointer-events: auto; justify-self: start; }
+.view-map .find { justify-self: stretch; position: relative; display: flex; gap: 6px; }
+.view-map .find input { flex: 1; height: 48px; padding: 0 14px; border: 2px solid var(--ink); border-radius: 4px; background: var(--sheet); font: inherit; font-size: 16px; }
+.view-map .find .btn { width: 48px; min-height: 48px; padding: 0; background: var(--sheet); }
+.view-map .find .btn[aria-busy="true"] svg { animation: here 1s infinite alternate; }
+@keyframes here { to { opacity: .25; } }
+.view-map .hits { position: absolute; top: 52px; left: 0; right: 54px; z-index: 5; margin: 0; padding: 0; list-style: none; background: var(--sheet); border: 2px solid var(--ink); border-radius: 4px; max-height: 270px; overflow: auto; }
+.view-map .hits button { display: block; width: 100%; min-height: 48px; padding: 6px 14px; text-align: start; border-bottom: 1px solid var(--rule); line-height: 1.25; }
+.view-map .hits li:last-child button { border-bottom: 0; }
+.view-map .hits p { padding: 12px 14px; }
+/* One row that slides sideways, so the map keeps its height. */
+.view-map .maptop .row { justify-self: stretch; margin-inline: -12px; padding-inline: 12px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.view-map .maptop .row::-webkit-scrollbar { display: none; }
+.view-map .maptop .row .btn { flex: none; font-size: 15px; }
+.view-map .dates, .view-map .mapkey { margin: 0; padding: 4px 9px; font-size: 14px; font-stretch: 82%; }
+.view-map .mapkey svg { width: 18px; height: 18px; }
+.view-map .maplibregl-ctrl-group button { width: 44px; height: 44px; }
+.view-map .maplibregl-ctrl-attrib { font: 500 13px/1.4 Anek, sans-serif; font-stretch: 85%; color: var(--ink); }
+.view-map .verdict { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .view-map .find .btn[aria-busy="true"] svg { animation: none; } }

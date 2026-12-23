@@ -1,143 +1,22 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Bhoomi Lens - Land intelligence for India</title>
-  <meta name="description" content="Explore indicative land-price estimates, infrastructure scenarios and official reference data across India." />
-  <meta name="theme-color" content="#070b14" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffb547'/%3E%3Cstop offset='1' stop-color='%232ee6c5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='14' fill='none' stroke='url(%23g)' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='5' fill='url(%23g)'/%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500&family=Noto+Sans+Tamil:wght@400;600&display=swap" rel="stylesheet" />
-  <link href="vendor/maplibre/maplibre-gl.css" rel="stylesheet" />
-  <link href="css/app.css" rel="stylesheet" />
+  <meta charset="utf-8">
+  <title>Bhoomi Lens</title>
+  <meta name="claude:search" content="A phone app for people buying land in India. Give a budget, a purpose and a town, and it says which building hotspots to go and look at, which to wait on and which to skip, with the evidence, a visit plan, a report to send, a map, and a check of a broker's price.">
+  <meta name="description" content="Give your budget and town. See which building hotspots in India to visit, wait on or skip, and why.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#261a63">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="app/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="app/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app/app.css">
+  <link rel="stylesheet" href="app/quote.css">
 </head>
 <body>
-  <div id="map" aria-label="Map of India"></div>
-  <div class="vignette"></div>
-
-  <header class="topbar glass">
-    <div class="brand">
-      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb547"/><stop offset="1" stop-color="#2ee6c5"/></linearGradient></defs><circle cx="16" cy="16" r="13" fill="none" stroke="url(#lg)" stroke-width="2.5"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="url(#lg)" stroke-width="1.5" opacity=".6"/><circle cx="16" cy="16" r="3.2" fill="url(#lg)"/></svg>
-      <div><b>Bhoomi Lens</b><span>Land intelligence for India</span></div>
-    </div>
-    <button id="btnDealDesk" class="btn primary sm dd-launch-btn" title="Open Tamil Nadu Residential Plot Deal Desk (38 Districts · 233,898 official streets)">TN Deal Desk</button>
-    <button id="searchBtn" class="search" title="Search (Ctrl K)">
-      <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <span>Search a locality, village, district or project</span><kbd>Ctrl K</kbd>
-    </button>
-    <div id="layerSeg" class="seg" role="tablist" aria-label="Map layer"></div>
-    <div class="top-right">
-      <label class="sel"><span>Scenario</span>
-        <select id="scenario"><option value="bear">Bear</option><option value="base" selected>Base</option><option value="bull">Bull</option></select>
-      </label>
-      <label class="sel"><span>Horizon</span>
-        <select id="horizon"><option value="3">3 yrs</option><option value="5" selected>5 yrs</option><option value="10">10 yrs</option></select>
-      </label>
-      <div class="chip-group" data-g="Base map"><button id="btnSat" class="chip" title="2025 cloudless satellite mosaic" aria-pressed="false">Satellite</button><button id="btnRecent" class="chip" title="Find a recent dated Sentinel-2 scene at the map center" aria-pressed="false">Recent scene</button><button id="btnPast" class="chip" title="Show a dated image from the selected past year" aria-pressed="false">Past scene</button><select id="imageYear" class="chip-sel" aria-label="Past satellite image year" title="Year of the past satellite scene"></select><button id="btnLabels" class="chip" title="Place names and town dots on the map">Labels</button><button id="btn3d" class="chip" title="3D price terrain">3D</button></div>
-      <div class="chip-group" data-g="Analysis"><button id="btnTint" class="chip on" title="Colour the map by the selected lens (price, growth, opportunity, risk...)">Colours</button><button id="btnHeat" class="chip" title="Pipeline hotspots heat layer">Hotspots</button></div>
-      <div class="chip-group" data-g="Evidence"><button id="btnProj" class="chip" title="Show infrastructure projects">Projects</button><select id="projType" class="chip-sel" title="Which project types to show"><option value="all">All types</option><option value="roads">Expressways and ring roads</option><option value="airport">Airports</option><option value="metro">Metro</option><option value="industrial">Industrial</option><option value="port">Ports</option><option value="city">New cities</option><option value="freight">Freight corridors</option></select><button id="btnReal" class="chip" title="Market references, guideline-derived estimates and official rates">Real data</button><button id="btnFarm" class="chip" title="Farm land value by village (Tamil Nadu)">Farm land</button><button id="btnInfra" class="chip" title="Airport boundaries, expressway exits, notified villages, water history, routes" aria-expanded="false">Infra layers</button></div>
-      <button id="btnHideAll" class="chip ghost" title="Turn off every overlay and keep only the base map">Hide all</button><button id="btnAcct" class="chip ghost" title="Saved places and backup" aria-expanded="false">Saved data</button>
-    </div>
-    <div id="infraMenu" class="ix-menu hidden" role="menu"></div>
-    <div id="acctPop" class="ix-menu" hidden style="max-width:300px;padding:10px"></div>
-  </header>
-
-  <div id="focusBar" class="focus-bar glass hidden"><span id="focusText">Focused</span><button id="focusClose" class="icon-btn" title="Leave focus mode" aria-label="Leave focus mode">x</button></div>
-  <nav class="rail glass" id="rail" aria-label="Tools"></nav>
-
-  <aside id="panel" class="panel glass hidden" aria-live="polite">
-    <div class="panel-head"><h2 id="panelTitle"></h2><button id="panelClose" class="icon-btn" aria-label="Close">
-      <svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
-    <div id="panelBody" class="panel-body"></div>
-  </aside>
-
-  <aside id="detail" class="detail glass hidden" aria-live="polite"><div id="detailBody"></div></aside>
-
-  <footer class="dock glass">
-    <div id="legend" class="legend"></div>
-    <div class="time">
-      <button id="playBtn" class="play" aria-label="Play time machine">
-        <svg id="playIcon" viewBox="0 0 24 24" width="14" height="14"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>
-      </button>
-      <div class="time-track">
-        <input type="range" id="year" min="2015" max="2036" step="1" value="2026" aria-label="Year" />
-        <div class="time-ticks"><span>2015</span><span>2020</span><span>2026</span><span>2031</span><span>2036</span></div>
-      </div>
-      <div class="year-label"><b id="yearVal">2026</b><span id="yearTag">Today</span></div>
-    </div>
-  </footer>
-
-  <div id="tooltip" class="tooltip"></div>
-  <div id="ovLegend" class="ov-legend glass hidden"></div>
-  <div id="imageryStatus" class="imagery-status glass hidden" role="status" aria-live="polite"></div>
-  <div id="yearBanner" class="year-banner hidden"><span id="yearBannerText"></span><button id="yearReset" class="btn sm">Back to today (2026)</button></div>
-  <div id="drawHint" class="draw-hint hidden"></div>
-  <div id="toast" class="toast"></div>
-  <div class="disclaimer">Exploratory estimates; market references include listings and guideline-derived proxies. Project data: Oct 2026 snapshot. <a href="#" id="methodLink">How it works</a></div>
-
-  <div id="palette" class="palette hidden" role="dialog" aria-label="Search">
-    <div class="palette-box glass">
-      <input id="paletteInput" placeholder="Search a district, city, project or state..." autocomplete="off" />
-      <div id="paletteList" class="palette-list"></div>
-      <div class="palette-foot"><button id="onlineSearch" class="btn sm">Search online</button><span id="onlineStatus" role="status">Optional: sends your query to Photon / OpenStreetMap.</span></div>
-      <div class="palette-foot"><span>Survey-number matches here are limited to recorded acquisition notices. For Tamil Nadu, <a href="https://tngis.tn.gov.in/apps/gi_viewer/" target="_blank" rel="noopener noreferrer">search official survey and patta records</a> (free account required).</span></div>
-    </div>
-  </div>
-
-  <div id="intro" class="intro hidden">
-    <div class="intro-box glass">
-      <div class="intro-kicker">Bhoomi Lens · India Land Intelligence &amp; Tamil Nadu Plot Deal Desk</div>
-      <h1>Underwrite residential plot quotes with official street registers &amp; spatial ML.</h1>
-      <div class="intro-grid">
-        <div><b>TN Plot Deal Desk (38 Districts)</b><p>Search 233,898 official TNREGINET residential streets, calculate Stamp Duty (7%) + Registration (4%/3%) + TDS + Sec 47A risk, and export print-ready dossiers.</p></div>
-        <div><b>14-Feature Spatial Residual ML</b><p>Out-of-fold benchmarked corridor across all 38 districts with 80% split-conformal bands and explicit abstention when local evidence is thin.</p></div>
-        <div><b>2025 Surge &amp; Public Auctions</b><p>Track 3,944 mid-cycle 2025 official street revisions, compare up to 3 candidate plots side-by-side, and inspect verified TNHB / SIPCOT / deal records.</p></div>
-        <div><b>All-India Infrastructure Map</b><p>Explore 820+ districts, 186 infrastructure corridors, satellite imagery scenes, and user-parameterized scenario simulations.</p></div>
-      </div>
-      <p class="intro-note">Observed official guideline values (Tier 1), spatially benchmarked ML corridors (Tier 2), and scenario calculators (Tier 3) are kept strictly separated. Always verify survey numbers and EC on TNREGINET before transacting.</p>
-      <div class="btn-row" style="gap:10px;margin-top:14px">
-        <button id="introDealDesk" class="btn primary">Open TN Deal Desk (38 Districts)</button>
-        <button id="introGo" class="btn">Explore India Map</button>
-      </div>
-    </div>
-  </div>
-
-  <script src="data/districts.js"></script>
-  <script src="data/states.js"></script>
-  <script src="data/overrides.js"></script>
-  <script src="js/data.js"></script>
-  <script src="data/projects.js"></script>
-  <script src="data/project_timelines.js"></script>
-  <script src="data/pib_leads.js"></script>
-  <script src="data/verified.js"></script>
-  <script src="data/tn_villages.js"></script>
-  <script src="data/tn_gv_history.js"></script>
-  <script src="data/evidence.js"></script>
-  <script src="data/landtype.js"></script>
-  <script src="data/backtest.js"></script>
-  <script src="data/infra.js"></script>
-  <script src="data/coast.js"></script>
-  <script src="data/updates.js"></script>
-  <script src="data/private.js"></script>
-  <script src="data/macro_cpi.js"></script>
-  <script src="data/macro_worldbank.js"></script>
-  <script src="data/tn_district_cpi.js"></script>
-  <script src="js/engine.js"></script>
-  <script src="js/imagery.js"></script>
-  <script src="js/comparables.js"></script>
-  <script src="js/guideline.js"></script>
-  <script src="js/csv.js"></script>
-  <script src="js/charts.js"></script>
-  <script src="js/insights.js"></script>
-  <script src="js/infra.js"></script>
-  <script src="data/tn_pilot.js"></script>
-  <script src="js/pilot_engine.js"></script>
-  <script src="js/pilot_ui.js"></script>
-  <script src="js/deal_desk.js"></script>
-  <script src="js/config.js"></script>
-  <script src="js/accounts.js"></script>
-  <script type="module" src="js/bootstrap.mjs"></script>
+  <main id="app"><div class="pad" style="padding-top:28px"><h1>Where should your land money go?</h1><p class="lead soft" style="margin-top:12px">Loading the places...</p></div></main>
+  <nav class="tabs" aria-label="Main"><ul id="tabs"></ul></nav>
+  <noscript><p style="padding:20px">Bhoomi Lens needs JavaScript to read its place and street records.</p></noscript>
+  <script type="module" src="app/main.js"></script>
 </body>
 </html>

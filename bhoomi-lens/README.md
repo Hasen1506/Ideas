@@ -1,17 +1,65 @@
 # Bhoomi Lens
 
-**Land intelligence for India.** Explore indicative land-price estimates, infrastructure scenarios and public reference data.
+**See where India is building, before you decide where to put money.**
 
-Bhoomi Lens is a client-side prototype with no build step or required API keys. Serve the folder over HTTP; the map and basemaps depend on external services and an internet connection. Accounts and cross-device sync require a separately configured backend; without one, saved items stay on the device.
+Bhoomi Lens ranks places across India by new roofs seen from space, shows what is behind the growth, and gives the strongest case against each one. It does not know land prices and does not predict them. It is a static site with no server, no build framework and no API keys.
 
-The price surface, project effects, risk and liquidity scores are heuristic estimates. The displayed forecast bands are illustrative assumptions, not validated 80% intervals. Market references include listings and reported deals; Tamil Nadu guideline-derived proxies are not observed sale prices. These estimates do not value a particular plot. See [the source audit](docs/SOURCE_AUDIT.md), [Tamil Nadu data operations](docs/TAMIL_NADU_DATA_OPERATIONS.md), and [experimental market-model notes](docs/MARKET_MODEL.md) for provenance, rights, and the evidence needed before treating forecasts as reliable.
+## Screens
+
+| Screen | What it answers |
+|---|---|
+| **Where next** (`#next`) | Which places are building fastest, in two lists: strongest signs, and still small. Search any of more than 4,600 towns. |
+| **A place** (`#place-…`) | Dated photos from 2018 and 2026, roofs by year, the odds that fast building lasts, six questions with their evidence, where the signs disagree, and what to check on the ground |
+| **Map** (`#map`) | New roofs, top places, big projects, industrial land and new building sites |
+| **Replay** (`#replay`) | Stand in 2020, pick a place from its photo, and see what happened |
+| **Quote** (`#quote`) | The government's own rate for a street in Tamil Nadu, how far a quote sits above it, and what to ask |
+| **Saved** (`#saved`) | Places and quotes side by side, kept on the phone |
+| **Promised is not built** (`#promises`) | 186 big projects sorted by what stands on the ground |
+| **Does the ranking work?** (`#tested`) | 20 signs tested on the past, 4 kept, and where it failed |
+| **How new is each layer?** (`#fresh`) | The newest date in every layer |
+
+The first Bhoomi Lens map is still at `atlas.html`. Its prices, scores and forecasts are assumptions, and it says so when it opens.
 
 ## Run it
 
-- **Locally:** run `python3 -m http.server 8000 --directory bhoomi-lens` from the repo root, then open `http://localhost:8000/`.
-- **Online:** `https://hasen1506.github.io/Ideas/bhoomi-lens/`. The Pages workflow deploys `main` and republishes after the relevant app-data workflows.
+```
+cd bhoomi-lens
+npm ci
+npm run build        # splits the street rates by office; needed once
+python3 -m http.server 8000
+```
 
-## What it does
+Then open `http://localhost:8000/`. The Pages workflow deploys `main` to `https://hasen1506.github.io/Ideas/bhoomi-lens/`.
+
+## How it fits together
+
+```
+index.html, app/        The app. Plain ES modules, one file per screen
+  lib/case.js           The six questions. No page code, so it can be tested alone
+  lib/sales.js          The place where registered sales would enter
+  lib/quote.js          Reads a broker's message and judges a quote
+  views/                One file per screen
+data/next/              What the app reads: places, projects, photos, tests, dates
+data/streets/           Made by `npm run build` from the 2024 street register
+sw.js                   Keeps the app and what you opened working offline
+scripts/build_*.mjs     Turn collected data into what the app reads
+scripts/where_next/     The research behind the ranking, kept so it can be checked
+atlas.html, js/, css/   The older scenario map
+```
+
+Every screen reads small files on demand. The first screen needs no map library and no street data.
+
+How the ranking was made and tested, and where registered sales would plug in, is in [docs/WHERE_NEXT.md](docs/WHERE_NEXT.md).
+
+## Checks
+
+`npm test` runs the unit and data checks. `npm run test:browser` runs the new app on a small phone with outside services blocked, then the older map. Set `CHROMIUM_PATH` to use a browser you already have.
+
+<details><summary><b>The older scenario map (atlas.html)</b></summary>
+
+The price surface, project effects, risk and liquidity scores there are heuristic estimates. The forecast bands are illustrative assumptions, not validated intervals. They do not value a plot. See [the source audit](docs/SOURCE_AUDIT.md) and [experimental market-model notes](docs/MARKET_MODEL.md).
+
+### What it does
 
 | Feature | What you get |
 |---|---|
@@ -47,7 +95,7 @@ The price surface, project effects, risk and liquidity scores are heuristic esti
 | `Backspace` | Undo the last lasso point |
 | `Esc` | Close or cancel |
 
-## The model (`js/engine.js`)
+### The model (`js/engine.js`)
 
 1. **Price today.** A rural agricultural baseline for each state, plus the urban pull of 48 city anchors. Each anchor's pull decays with distance and is diluted for large districts.
 2. **Catalyst uplift.** For each project: assumed maximum uplift x distance decay x assumed completion probability x share already priced in. The current formula assumes 35% at announcement and 85% by completion. These are model assumptions, not causal estimates.
@@ -56,6 +104,9 @@ The price surface, project effects, risk and liquidity scores are heuristic esti
 5. **Risk.** Heuristic indicators combine state assumptions, location and synthetic local variation. They are not plot-level flood, title, water or regulatory checks.
 6. **Opportunity score.** A percentile rank of risk-adjusted growth, adjusted for circle-rate gap, liquidity, pipeline momentum and how expensive land already is.
 7. **Looks like.** The nearest match among 14 historical Indian growth stories, such as Whitefield in 2003, Gachibowli in 2005, Devanahalli in 2008 and Nava Raipur in 2010.
+
+
+</details>
 
 ## Working with real data
 
@@ -67,29 +118,10 @@ The [housing-index source note](docs/NHB_HOUSING_INDEX.md) explains the publicat
 
 District and drawn-area CSV exports label calculated fields with `model_` and include the scenario, horizon, model base year and `unvalidated heuristic` status. The renamed headers distinguish these outputs from observed sales or official circle rates; existing scripts that consumed the old export headers need updating.
 
-## Project structure
+## Credits
 
-```
-bhoomi-lens/
-  index.html         App shell
-  css/app.css        Design system: dark glass UI, saffron-to-teal accents
-  js/data.js         City anchors, state parameters, catalyst types, 40+ projects, analogues
-  js/engine.js       Valuation, forecast, risk, opportunity, area and hotspot engine (pure JS, also runs in Node)
-  js/charts.js       Dependency-free SVG charts: fan, lines, radar, gauge, bars, histogram
-  js/app.js          Map, lenses, tools and panels
-  data/districts.js  820 district boundaries, simplified
-  data/states.js     State boundaries
-  data/overrides.js  Your real data goes here
-```
-
-Built with MapLibre GL JS, OpenFreeMap, the [EOX Sentinel-2 cloudless 2025 mosaic](https://maps.eox.at/), [Sentinel-2](https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a) and [Landsat](https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2) scenes from Microsoft Planetary Computer, [Global Surface Water 1984–2024](https://global-surface-water.appspot.com/download) and district boundaries from datta07/INDIAN-SHAPEFILES. Select **Past scene** and a year, then switch to **Recent scene** to compare. A past scene uses Sentinel-2 where available from 2017, falling back to Landsat, and Landsat for earlier years back to 1984. Each is one dated observation selected for the map center with less than 30% scene-wide cloud, not necessarily cloud-free at the selected plot. Past-scene gaps are grey, never filled with a newer image; Landsat 7 scenes from 2003 onward can have stripe gaps. Recent imagery is shown over the 2025 mosaic outside its footprint. Resolution is 10 m for Sentinel-2 and 30 m for Landsat; neither establishes survey boundaries. Season, cloud, resolution and sensor changes can affect visual comparisons. The model's time slider does not change imagery, and availability depends on third-party services.
-
-## Checks
-
-From `bhoomi-lens/`, run `npm ci` and `npm test`. This checks model invariants, CSV safety, imagery selection, farm-rate units, collector integrity and weekly update failures.
-
-For browser checks, run `npm ci`, `npx playwright install chromium`, and `npm run test:browser` inside `bhoomi-lens/`. MapLibre is bundled locally; the browser checks still need internet access for the map. Set `CHROMIUM_PATH` to an existing Chromium executable if preferred. The GitHub Actions workflow runs the same checks for application changes.
+Building measurements: [Google Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/), CC BY 4.0. Photos: contains modified Copernicus Sentinel data. Land cover: ESA WorldCover 2020 and 2021, CC BY 4.0. Water: Global Surface Water, European Commission JRC and Google. Height: Copernicus DEM. Names, roads, industrial land and building sites: Overture Maps Foundation and OpenStreetMap contributors, ODbL. Map drawing: MapLibre GL JS. Street map: OpenFreeMap.
 
 ## Disclaimer
 
-Price estimates and scenario figures are modelled from public reference points; they are not registered transaction data or investment, legal or valuation advice. NHB housing indices are not land prices. Project statuses are a snapshot. Verify title, zoning, encumbrances and project status independently before transacting.
+Nothing here is investment, legal or valuation advice. Fast building is not a rise in price. Check title, zoning, encumbrances and project status yourself before paying anything.

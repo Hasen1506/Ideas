@@ -3,7 +3,11 @@ name: Bhoomi Lens checks
 on:
   push:
     paths:
-      - 'bhoomi-lens/index.html'
+      - 'bhoomi-lens/*.html'
+      - 'bhoomi-lens/sw.js'
+      - 'bhoomi-lens/app/**'
+      - 'bhoomi-lens/data/next/**'
+      - 'bhoomi-lens/scripts/*.mjs'
       - 'bhoomi-lens/css/**'
       - 'bhoomi-lens/js/**'
       - 'bhoomi-lens/vendor/**'
@@ -31,13 +35,18 @@ on:
       - 'bhoomi-lens/tests/**'
       - 'bhoomi-lens/package*.json'
       - '.github/workflows/bhoomi-tests.yml'
+      - '.github/workflows/bhoomi-deploy.yml'
       - '.github/workflows/tn-source-retry.yml'
       - '.github/workflows/macro-data.yml'
       - '.github/workflows/tn-district-cpi.yml'
       - '.github/workflows/market-model.yml'
   pull_request:
     paths:
-      - 'bhoomi-lens/index.html'
+      - 'bhoomi-lens/*.html'
+      - 'bhoomi-lens/sw.js'
+      - 'bhoomi-lens/app/**'
+      - 'bhoomi-lens/data/next/**'
+      - 'bhoomi-lens/scripts/*.mjs'
       - 'bhoomi-lens/css/**'
       - 'bhoomi-lens/js/**'
       - 'bhoomi-lens/vendor/**'
@@ -65,6 +74,7 @@ on:
       - 'bhoomi-lens/tests/**'
       - 'bhoomi-lens/package*.json'
       - '.github/workflows/bhoomi-tests.yml'
+      - '.github/workflows/bhoomi-deploy.yml'
       - '.github/workflows/tn-source-retry.yml'
       - '.github/workflows/macro-data.yml'
       - '.github/workflows/tn-district-cpi.yml'
