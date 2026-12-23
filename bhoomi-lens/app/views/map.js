@@ -42,7 +42,7 @@ export async function mapView(el) {
 async function start(el) {
   const [ml, cells, projects, D, V, base] = await Promise.all([import("../../vendor/maplibre/maplibre-gl.mjs"), next("cells"), next("projects"), next("places"), import("../lib/decide.js").catch(() => null), overview()]);
   const verdict = (p) => { try { const v = V?.verdictOf?.(p); return MARK[v] ? v : "none"; } catch { return "none"; } };
-  const top = D.places.filter((p) => p.r.most <= 100 || p.r.start);
+  const top = D.places; // every place the list can name, or a "go" from the list is missing here
   $("#vkey", el).hidden = !top.some((p) => verdict(p) !== "none");
   const marks = await Promise.all(Object.keys(MARK).map(async (k) => [k, await picture(k)]));
   const box = $("#map", el); if (!box?.isConnected) return;
@@ -72,7 +72,7 @@ async function start(el) {
     m.addLayer({ id: "projp", type: "circle", source: "proj", filter: ["==", ["geometry-type"], "Point"], layout: { visibility: "none" }, paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 3, 7, 6, 12, 9], "circle-color": ["get", "c"], "circle-stroke-color": "#261a63", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 3, 1.2, 8, 2] } }, FIRST_NAME);
     m.addSource("rank", { type: "geojson", data: { type: "FeatureCollection", features: top.map((p) => ({ type: "Feature", properties: { pid: p.id, n: p.n, v: verdict(p) }, geometry: { type: "Point", coordinates: [p.x, p.y] } })) } });
     /* Far out the marks lie under the city names. From zoom 6 they come first and names make way for them. */
-    const pin = { "icon-image": ["get", "v"], "icon-size": ["interpolate", ["linear"], ["zoom"], 3, 0.36, 7, 0.75, 12, 1.15], "icon-allow-overlap": true, "symbol-sort-key": ["match", ["get", "v"], "go", 1, "wait", 2, 3] };
+    const pin = { "icon-image": ["get", "v"], "icon-size": ["interpolate", ["linear"], ["zoom"], 3, 0.36, 7, 0.75, 12, 1.15], "icon-allow-overlap": true, "symbol-sort-key": ["match", ["get", "v"], "go", 3, "wait", 2, 1] };
     m.addLayer({ id: "rank", type: "symbol", source: "rank", maxzoom: 6, layout: { ...pin, "icon-ignore-placement": true } }, FIRST_NAME);
     m.addLayer({ id: "rankn", type: "symbol", source: "rank", minzoom: 9, layout: { "text-field": ["get", "n"], "text-font": ["Anek Semibold"], "text-size": 15, "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 1, "text-max-width": 8 }, paint: { "text-color": "#261a63", "text-halo-color": "#f1f6ef", "text-halo-width": 2.2 } });
     m.addLayer({ id: "rankz", type: "symbol", source: "rank", minzoom: 6, layout: pin });
