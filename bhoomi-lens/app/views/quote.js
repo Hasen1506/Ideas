@@ -41,7 +41,23 @@ const asks = () => {
   return { area: area > 0 ? area : 0, price, ask: perSqft(price, q.unit, area) };
 };
 
+/* A message shared from another app waits in the cache until this screen reads it. */
+async function sharedText() {
+  try {
+    const hit = await caches.match("shared-message"), text = hit ? await hit.text() : "";
+    for (const n of await caches.keys()) await (await caches.open(n)).delete("shared-message");
+    return text;
+  } catch { return ""; }
+}
+
 export async function quoteView(el, arg) {
+  if (arg === "shared") {
+    const text = await sharedText();
+    if (text) q = fresh();
+    form(el);
+    if (text) { $(".paste", el).open = true; $("#msg", el).value = text; $("#readMsg", el).click(); }
+    return;
+  }
   if (arg) {
     const v = (await villages()).find((x) => `${x.office}-${x.id}` === arg);
     if (v) { q.village = pick(v); q.street = null; q.outside = false; save(); }
@@ -55,6 +71,7 @@ function form(el) {
     <div class="pad" style="padding-top:26px">
       <h1>What did they quote you?</h1>
       <p class="lead soft" style="margin-top:12px">See the government's own rate for that street, how far the quote sits above it, and what to ask next.</p>
+      <p class="small soft" style="margin-top:8px">Rates: Tamil Nadu's 2024 register, with changes dated up to 24 Oct 2026.</p>
     </div>
     <form class="pad stack" id="quoteForm" style="padding-block:22px 8px" novalidate>
       <details class="paste"><summary class="link">Paste the broker's message</summary>

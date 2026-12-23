@@ -34,11 +34,11 @@ export function rank(rates, value) {
   return { below, of: rates.length };
 }
 
-/* How sellers' asking prices compared with the village's typical official rate,
- * in the 140 Tamil Nadu places where the repo holds a dated asking price and an
- * official rate within 5 km. Asking prices, so this says what is asked, not what
- * is fair. tests/next.test.mjs recomputes it from the raw rows. */
-export const ASKED = { places: 140, low: 2.5, mid: 4, high: 7.8 };
+/* How sellers' asking prices compared with the official rate of the nearest
+ * village, in the Tamil Nadu localities where the repo holds one within 5 km.
+ * This says what is asked, not what is fair. scripts/asked_range.mjs works it
+ * out and tests/next.test.mjs fails if these numbers drift from it. */
+export const ASKED = { places: 427, low: 2.5, mid: 4.2, high: 7.2 };
 
 export function verdict(ask, official) {
   if (!(ask > 0)) return { code: "none" };

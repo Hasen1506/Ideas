@@ -32,7 +32,6 @@
   };
   const TOOLS = [
     { id: "explore", label: "Explore and insights", icon: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" stroke="currentColor" stroke-width="1.8" fill="none"/>' },
-    { id: "pilot", label: "TN Pilot: Quote check", icon: '<path d="M9 11l3 3L22 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' },
     { id: "draw", label: "Draw an area", icon: '<path d="M5 18l3-11 9 2 2 8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-dasharray="3 2"/><circle cx="5" cy="18" r="2" fill="currentColor"/><circle cx="8" cy="7" r="2" fill="currentColor"/><circle cx="17" cy="9" r="2" fill="currentColor"/><circle cx="19" cy="17" r="2" fill="currentColor"/>' },
     { id: "simulate", label: "Ripple simulator", icon: '<circle cx="12" cy="12" r="2.5" fill="currentColor"/><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".7"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".4"/>' },
     { id: "catalysts", label: "Catalyst tracker", icon: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>' },
@@ -120,17 +119,17 @@
   document.body.appendChild(loader);
 
   const sub = ["a", "b", "c", "d"];
+  const FALLBACK_STYLE = { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#0b1222" } }] };
   const map = new maplibregl.Map({
     container: "map",
     // Key-free basemap: OpenFreeMap (OpenStreetMap vector tiles, no API key, no sign-up).
-    style: "https://tiles.openfreemap.org/styles/dark",
+    style: window.BL_STYLE || FALLBACK_STYLE,
     center: [80.5, 22.6], zoom: 4.15, minZoom: 3.2, maxZoom: 18,
     maxBounds: [[55, -2], [106, 42]],
     attributionControl: { compact: true },
     dragRotate: true
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
-  const FALLBACK_STYLE = { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#0b1222" } }] };
   let mapReady = false;
   setTimeout(() => { if (!mapReady) { console.warn("Basemap slow or unavailable - using plain background"); map.setStyle(FALLBACK_STYLE); } }, 10000);
   let BEFORE;
@@ -1817,18 +1816,6 @@
     clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2800);
   }
   $("#introGo").addEventListener("click", () => { $("#intro").classList.add("hidden"); store.set("bl_intro", true); openTool("explore", true); });
-  if ($("#introDealDesk")) {
-    $("#introDealDesk").addEventListener("click", () => {
-      $("#intro").classList.add("hidden");
-      store.set("bl_intro", true);
-      if (BL.DealDesk) BL.DealDesk.open({ tab: "underwriter" });
-    });
-  }
-  if ($("#btnDealDesk")) {
-    $("#btnDealDesk").addEventListener("click", () => {
-      if (BL.DealDesk) BL.DealDesk.open({ tab: "underwriter" });
-    });
-  }
   $("#methodLink").addEventListener("click", (e) => { e.preventDefault(); openTool("method", true); });
 
   renderLayerSeg();

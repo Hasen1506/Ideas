@@ -2,6 +2,7 @@ import { $, html, raw, rupee, big, times, day, n0 } from "../lib/util.js";
 import { store, next } from "../lib/data.js";
 import { loadQuote } from "./quote.js";
 import { spark } from "./parts.js";
+import { growth, tenths } from "./next.js";
 
 export async function savedView(el) {
   const ids = store.get("places", []), quotes = store.get("quotes", []);
@@ -12,9 +13,9 @@ export async function savedView(el) {
       <p class="lead soft" style="margin-top:12px">${places.length || quotes.length ? "Kept on this phone only." : "Save a place or a quote and it waits here, on this phone only."}</p></div>
     ${places.length ? html`<section class="pad"><h2>Places, side by side</h2>
       <div class="scroll" style="margin-top:12px"><table class="compare"><thead><tr><th></th>${places.map((p) => html`<th scope="col"><a href="#place-${p.id}">${p.n}</a></th>`)}</tr></thead><tbody>
-        <tr><th scope="row">Built up, 2016 to 2023</th>${places.map((p) => html`<td>${spark(p.b)}<span class="num">+${Math.round((p.b[7] / Math.max(p.b[0], 0.01) - 1) * 100)}%</span></td>`)}</tr>
-        <tr><th scope="row">New roof area</th>${places.map((p) => html`<td class="num">${n0((p.b[7] - p.b[0]) * 100)} ha</td>`)}</tr>
-        <tr><th scope="row">Chance it kept building fast</th>${places.map((p) => html`<td class="num">${Math.round(p.p * 100)}%</td>`)}</tr>
+        <tr><th scope="row">Roofs, 2016 to 2023</th>${places.map((p) => html`<td>${spark(p.b)}<span class="num">${growth(p)}</span></td>`)}</tr>
+        <tr><th scope="row">New roofs, 2020 to 2023</th>${places.map((p) => html`<td class="num">${n0(p.g)} acres</td>`)}</tr>
+        <tr><th scope="row">Similar places that kept building fast</th>${places.map((p) => html`<td class="num">${tenths(p.p)} in 10</td>`)}</tr>
         <tr><th scope="row">Projects within 15 km</th>${places.map((p) => html`<td>${p.ev.projects ? `${p.ev.projects} on record` : "None on record"}</td>`)}</tr>
         <tr><th scope="row"></th>${places.map((p) => html`<td><button class="link" data-drop="${p.id}">Remove</button></td>`)}</tr>
       </tbody></table></div></section>` : ""}

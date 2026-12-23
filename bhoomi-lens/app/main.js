@@ -10,9 +10,10 @@ const VIEWS = {
   quote: () => import("./views/quote.js").then((m) => m.quoteView),
   saved: () => import("./views/saved.js").then((m) => m.savedView),
   promises: () => import("./views/promises.js").then((m) => m.promisesView),
+  fresh: () => import("./views/fresh.js").then((m) => m.freshView),
   tested: () => import("./views/tested.js").then((m) => m.testedView),
 };
-const HOME = { place: "next", promises: "next", tested: "next" };
+const HOME = { place: "next", promises: "next", tested: "next", fresh: "next" };
 const app = $("#app");
 let turn = 0, leave = null;
 const scrolls = new Map();
@@ -23,6 +24,7 @@ $("#tabs").innerHTML = html`${TABS.map(([id, label]) => html`<li><a href="#${id}
  * pasted into any chat app. */
 async function go() {
   const hash = location.hash.slice(1) || "next";
+  if (/(^|&)(l|y|h|s|d|pt)=/.test(hash)) { location.replace("atlas.html#" + hash); return; } // links shared from the first version
   const [, name, arg] = hash.match(/^([a-z]+)(?:-(.+))?$/) || [, "next"];
   const id = VIEWS[name] ? name : "next", mine = ++turn;
   if (leave) { scrolls.set(leave, scrollY); }
