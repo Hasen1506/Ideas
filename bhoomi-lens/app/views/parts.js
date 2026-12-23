@@ -47,5 +47,5 @@ export function bindWipes(root) {
   }
 }
 
-export const CREDIT = "Photos: Copernicus Sentinel data, processed by ESA and Element 84. Building measurements: Google Open Buildings 2.5D Temporal, CC BY 4.0. Place names: Overture Maps and OpenStreetMap contributors.";
+export const CREDIT = "Photos: Copernicus Sentinel data, processed by ESA and Element 84. Building measurements: Google Open Buildings 2.5D Temporal, CC BY 4.0. Land cover: ESA WorldCover 2020 and 2021, CC BY 4.0. Water: European Commission JRC and Google. Height: Copernicus DEM. Names, roads, industrial land and building sites: Overture Maps and OpenStreetMap contributors, ODbL.";
 export { esc };

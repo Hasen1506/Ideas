@@ -319,3 +319,9 @@ h1:focus, #result:focus { outline: none; box-shadow: none; }
 ::placeholder { color: #5f6a72; opacity: 1; }
 .city.rt::before { left: auto; right: -9px; }
 .city.town { font-weight: 600; font-size: 13px; }
+
+.facts { display: grid; gap: 6px; } .facts li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; }
+.race .row { flex-wrap: nowrap; align-items: baseline; }
+.maptop .row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -12px; padding-inline: 12px; }
+.maptop .row::-webkit-scrollbar { display: none; }
+.maptop .btn { flex: none; }

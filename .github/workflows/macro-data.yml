@@ -62,7 +62,7 @@ jobs:
           git config user.name 'bhoomi-data'
           git config user.email 'actions@users.noreply.github.com'
           git commit -m 'Update checked economic context data'
-          git pull --rebase origin main
+          git pull --rebase --autostash origin main
           git push origin HEAD:main
           gh workflow run bhoomi-deploy.yml --ref main -R "$GITHUB_REPOSITORY"
       - name: Report source health after publishing checked updates

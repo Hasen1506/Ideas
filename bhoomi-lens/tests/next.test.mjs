@@ -121,3 +121,34 @@ test("nothing private or promised reaches the public files", () => {
   assert.doesNotMatch(all, /guaranteed|assured return|will rise|buy now|best investment/i);
   assert.doesNotMatch(all, /\/api\//, "the app must work without a server");
 });
+
+test("registered sales: bad rows are refused, few rows give no answer, a forecast needs years of them", async () => {
+  const { badRow, summarise, canForecast } = await import("../app/lib/sales.js");
+  const { caseOf } = await import("../app/lib/case.js");
+  const row = (o) => ({ d: "2026-09-01", v: "alandur-1", a: 1200, r: 4800000, k: "house", s: "test", ...o });
+  assert.equal(badRow(row()), "");
+  assert.equal(badRow(row({ a: 0 })), "area");
+  assert.equal(badRow(row({ d: "2026-13-40" })), "date");
+  assert.equal(summarise([row(), row()], "house", "2026-12-23").ok, false);
+  const five = [3, 4, 5, 6, 20].map((n) => row({ r: n * 1200000 }));
+  const s = summarise(five, "house", "2026-12-23");
+  assert.equal(s.mid, 5000);
+  assert.equal(canForecast(five, "house"), false);
+  const many = Array.from({ length: 8 }, (_, q) => Array.from({ length: 30 }, () => row({ d: `${2025 + (q >> 2)}-${String((q % 4) * 3 + 1).padStart(2, "0")}-10` }))).flat();
+  assert.equal(canForecast(many, "house"), true);
+  const D = JSON.parse(fs.readFileSync(new URL("../data/next/places.json", import.meta.url))), p = D.places[0];
+  const x = JSON.parse(fs.readFileSync(new URL(`../data/next/p/${p.id}.json`, import.meta.url)));
+  assert.match(caseOf(p, { ...x, sales: s }, [], D.years).q.find((q) => q.id === "price").head, /5 registered sales/);
+});
+
+test("every place carries mapped industry, access and a checked register entry", () => {
+  const read = (f) => JSON.parse(fs.readFileSync(new URL(`../data/next/${f}`, import.meta.url)));
+  const D = read("places.json"), R = read("rera.json");
+  for (const p of D.places) {
+    const m = read(`p/${p.id}.json`).map;
+    assert.ok(m && m.ind.n >= 0 && m.hw >= 0 && m.stn.length === 3, p.id);
+  }
+  // the housing ministry prints these totals under its own table
+  const sum = Object.values(R.states).reduce((a, s) => a + s.b, 0);
+  assert.equal(sum, 152793 - 3); // less Andaman and Nicobar, which has no ranked place
+});

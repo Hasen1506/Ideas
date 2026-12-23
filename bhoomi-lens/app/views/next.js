@@ -62,7 +62,7 @@ export async function nextView(el) {
     <section class="pad" style="margin-top:22px;border-top:1.5px solid var(--ink)"><h2>Before you believe it</h2><div style="margin-top:8px">
       <a class="go2" href="#promises"><span><b>Promised is not built</b>${n0(waiting)} of ${n0(projects.length)} big projects have nothing on the ground, are stuck or were dropped.</span>${icon("back")}</a>
       <a class="go2" href="#replay"><span><b>Could you have picked them in 2020?</b>See four places as they looked then, choose one, and find out.</span>${icon("back")}</a>
-      <a class="go2" href="#tested"><span><b>Does this ranking work?</b>15 signals tried, 4 kept, and where it failed.</span>${icon("back")}</a></div></section>
+      <a class="go2" href="#tested"><span><b>Does this ranking work?</b>20 signs tried, 4 kept, and where it failed.</span>${icon("back")}</a></div></section>
     <section class="pad stack"><h2>What this can't tell you</h2>
       <p>It does not know land prices, and nobody can promise you a gain. Fast building can also mean too many plots for sale. Use it to decide where to go and look, not what to pay.</p>
       <p class="credit">${CREDIT}</p></section>`.s;
