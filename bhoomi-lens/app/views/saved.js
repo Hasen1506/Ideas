@@ -3,7 +3,7 @@ import { store, next } from "../lib/data.js";
 import { loadQuote } from "./quote.js";
 import { icon, source } from "./parts.js";
 import { added3, flag, whereabouts, isFull } from "./next.js";
-import { decide, getBrief, byFit, VERDICT } from "../lib/decide.js";
+import { decide, getBrief, byFit, whyFirst, VERDICT } from "../lib/decide.js";
 import { lastLook, newsFor, verdictMoved } from "../lib/watch.js";
 
 const nearTo = (p, projects) => projects.map((q) => ({ q, d: Math.min(...q.line.map((c) => km([p.x, p.y], c)), 9999) })).filter((o) => o.d <= 15).sort((a, b) => a.d - b.d);
@@ -14,7 +14,7 @@ const FACTS = [
   ["What is being built", (p) => (p.k.sz >= 300 ? "Large sheds" : p.k.sz >= 170 ? "Sheds and houses" : "Houses")], ["Open land left", (p) => `${p.k.op}%`],
   ["Price we hold", (p) => (p.k.ask ? `Asking ${rupee(p.k.ask[0])} a sq ft` : p.k.rate ? `Official ${rupee(p.k.rate[0])}` : "None")],
   ["Land worries", (p) => (p.k.risk.length ? p.k.risk[0].replace(/ of the square/, "") : "None on record")], ["Big projects near", (p) => (p.k.pr[0] + p.k.pr[1] ? `${p.k.pr[0]} moving, ${p.k.pr[1]} not` : "None")],
-  ["Nearest station", (p) => (p.k.near && p.k.near[0] != null ? `${p.k.near[0]} km` : "Not mapped")], ["Nearest hospital", (p) => (p.k.near && p.k.near[1] != null ? `${p.k.near[1]} km` : "Not mapped")],
+  ["Something on record behind it", (p) => (p.k.cz ? "Yes" : "No")], ["Nearest railway station", (p) => (p.k.near && p.k.near[0] != null ? `${p.k.near[0]} km` : "Not mapped")], ["Nearest hospital", (p) => (p.k.near && p.k.near[1] != null ? `${p.k.near[1]} km` : "Not mapped")],
 ];
 
 export async function savedView(el) {
@@ -41,10 +41,10 @@ export async function savedView(el) {
   const cmp = $("#cmp", el);
   const drawCmp = () => {
     const two = pair.map((id) => judged.find((o) => o.p.id === id)), rowsF = FACTS.map(([h, f]) => [h, ...two.map((o) => f(o.p, o.d))]), diff = rowsF.filter((r) => r[1] !== r[2]), same = rowsF.filter((r) => r[1] === r[2]);
-    const [a, b] = two.slice().sort(byFit), am = a.d.bad.length, bm = b.d.bad.length;
+    const [a, b] = two.slice().sort(byFit);
     const only = b.d.bad.find((c) => !a.d.bad.some((k) => k.id === c.id));
-    cmp.innerHTML = html`<h2>${a.d.v === "skip" ? "Neither is worth the trip" : `Visit ${a.p.n} first`}</h2>
-      <p style="margin-top:8px">${a.d.v === "skip" ? `Both fail a serious check. ${a.p.n}: ${a.d.worst.text}` : only ? `${b.p.n} has a doubt that ${a.p.n} doesn't: ${only.text.charAt(0).toLowerCase() + only.text.slice(1)}` : am !== bm ? `Fewer checks count against it.` : Math.round(a.p.p * 100) !== Math.round(b.p.p * 100) ? `They pass the same checks, but ${Math.round(a.p.p * 100)} in 100 places like ${a.p.n} kept building fast, against ${Math.round(b.p.p * 100)} for ${b.p.n}.` : `It is close. ${a.p.n} added more roofs.`}</p>
+    cmp.innerHTML = html`<h2>${a.d.v === "skip" ? "Neither is worth the trip" : /tie on everything/.test(whyFirst(a, b)) ? "They are level" : `Visit ${a.p.n} first`}</h2>
+      <p style="margin-top:8px">${a.d.v === "skip" ? `Both fail a serious check. ${a.p.n}: ${a.d.worst.text}` : only ? `${b.p.n} has a doubt that ${a.p.n} doesn't: ${only.text.charAt(0).toLowerCase() + only.text.slice(1)}` : whyFirst(a, b).replace(/ is first/g, " comes first")}</p>
       <div class="vs" role="table" aria-label="What differs"><div role="row"><span role="columnheader"></span>${two.map((o, i) => html`<span role="columnheader">${judged.length > 2 ? html`<label class="vh" for="w${i}">Place ${i + 1}</label><select id="w${i}" data-w="${i}">${judged.map((j) => html`<option value="${j.p.id}">${j.p.n}</option>`)}</select>` : html`<b>${o.p.n}</b>`}</span>`)}</div>
         ${diff.map((r) => html`<div role="row"><span role="rowheader">${r[0]}</span><span role="cell">${r[1]}</span><span role="cell">${r[2]}</span></div>`)}</div>
       ${same.length ? html`<p class="small soft" style="margin-top:12px">Same for both: ${same.map((r) => `${r[0].charAt(0).toLowerCase() + r[0].slice(1)} (${r[1].charAt(0).toLowerCase() + r[1].slice(1)})`).join(", ")}.</p>` : ""}`.s;

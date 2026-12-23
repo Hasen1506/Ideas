@@ -13,7 +13,10 @@ export const nearTo = (p) => projects.map((q) => ({ q, d: Math.min(...q.line.map
 /* Collected outside this repo; each file is optional. SINCE is a tested estimate
  * of change after June 2023, NEAR the closest mapped station, hospital and bank. */
 const extra = (f) => { try { return read(f); } catch { return {}; } };
-const SINCE = extra("since.json"), NEAR = extra("daily.json");
+const SINCE = extra("since.json"), NEAR = extra("daily.json"), FLOOD = extra("flood.json"), LIMITS = extra("limits.json");
+/* Nine in ten hotspots with an asking price ask more than this. */
+const ASKS = D.places.map((p) => (read(`p/${p.id}.json`).ask || [])[0]?.r).filter(Boolean).sort((a, b) => a - b), LOW = ASKS[Math.floor(ASKS.length / 10)];
+D.asks = [ASKS.length, LOW, ASKS[ASKS.length >> 1]];
 
 /* The few numbers a verdict needs, so the list never opens 300 files. */
 function facts(p, x) {
@@ -24,6 +27,7 @@ function facts(p, x) {
     pr: [made.length, hope.length, paper ? paper.q.n : "", paper ? paper.q.s : ""],
     ind: x.map ? x.map.ind.ac : 0, lay: x.rera ? x.rera.layouts : null, reg: x.rera ? x.rera.b : null,
     rate: x.rates ? [x.rates.m, x.rates.v, x.rates.id] : null, ask: ask ? [ask.r, ask.n, ask.km] : null,
+    cz: caseOf(p, x, near, D.years).q[1].state !== "unknown", low: LOW, fl: FLOOD[p.id] || 0, ck: LIMITS[p.id] || [],
     since: SINCE[p.id] || null, near: NEAR[p.id] || null,
   };
 }

@@ -54,3 +54,5 @@
 .lookup { border-top: 1.5px solid var(--rule); padding-top: 12px; }
 .unitask .btn { background: var(--paper); }
 .jump { margin-block: -8px; justify-self: start; }
+.hot { background: var(--sheet); border-left: 7px solid var(--ink); padding: 12px 14px; display: grid; gap: 6px; line-height: 1.35; }
+.hot.go { border-color: #0d6e5c; } .hot.wait { border-color: var(--haldi); } .hot.skip { border-color: var(--kumkum); }

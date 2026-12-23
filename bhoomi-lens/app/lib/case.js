@@ -18,7 +18,7 @@ export const TOOK = { airport: [12, 6], expressway: [15, 7], metro: [5, 11], ind
 const list = (a) => a.join(", ").replace(/, ([^,]*)$/, " and $1");
 
 /* What the land itself might do to a buyer. Two of these, or standing water, is a reason to skip. */
-export const landRisks = (c, map = {}) => [c.ever >= 5 && `${c.ever}% of the square has been under water at some time since 1984`, c.steep >= 20 && `${c.steep}% is steep`, c.trees >= 30 && `${c.trees}% is under trees, which may be forest land`, c.open < 20 && "there is hardly any open land left to build on", map.guard && map.guard[0] <= 2 && `${map.guard[1]}${map.guard[2] ? `, ${map.guard[2]},` : ""} is ${map.guard[0]} km away, so ask if building is restricted`].filter(Boolean);
+export const landRisks = (c, map = {}) => [c.ever >= 5 && `${c.ever}% of the square has been under water at some time since 1984, counting rivers and lakes`, c.steep >= 20 && `${c.steep}% is steep`, c.trees >= 30 && `${c.trees}% is under trees, which may be forest land`, c.open < 20 && "there is hardly any open land left to build on", map.guard && map.guard[0] <= 2 && `${map.guard[1]}${map.guard[2] ? `, ${map.guard[2]},` : ""} is ${map.guard[0]} km away, so ask if building is restricted`].filter(Boolean);
 
 export function caseOf(p, x, near, years) {
   const c = x.case, last = p.b.length - 1, z = years[last], q = [];
@@ -28,7 +28,7 @@ export function caseOf(p, x, near, years) {
   // 1. Growth
   const fast = c.g2 >= FAST, pace = c.g2 / Math.max(c.g1, 1), speed = pace > 1.2 ? "Speeding up" : pace < 0.8 ? "Slowing" : "Steady";
   q.push({ id: "growth", ask: "Is building speeding up?", state: fast ? "good" : "warn", head: fast ? speed : "Not a fast builder",
-    text: `${n0(c.g2)} acres of new roof from 2020 to ${z}, against ${n0(c.g1)} in the three years before. Around it, out to 7 km, roofs grew ${c.ring}%${c.from_ ? `, with ${c.from_[1]}% of that to the ${c.from_[0]}` : ", on every side"}. ${fast ? "In our test, speeding up or slowing did not tell which places kept growing." : `A fast builder adds ${FAST} acres or more.`}`, on: `${z}` });
+    text: `${n0(c.g2)} acres of new roof from 2020 to ${z}, against ${n0(c.g1)} in the three years before. Around it, out to 7 km, roofs grew ${c.ring}%${c.from_ && c.from_[1] <= 90 ? `, with ${c.from_[1]}% of that to the ${c.from_[0]}` : c.from_ ? `, mostly to the ${c.from_[0]}` : ", on every side"}. ${fast ? "In our test, speeding up or slowing did not tell which places kept growing." : `A fast builder adds ${FAST} acres or more.`}`, on: `${z}` });
 
   // 2. Cause
   const kind = c.size == null ? "" : c.size >= 300 ? "Mostly large sheds" : c.size >= 170 ? "A mix of sheds and houses" : "Mostly houses and small buildings";
@@ -37,7 +37,7 @@ export function caseOf(p, x, near, years) {
   const about = made.filter((o) => o.d <= 5 && early(o)), plants = working.filter((i) => i.km <= 5), ind = map.ind && map.ind.ac >= 250 ? map.ind : null;
   const causes = [about.length && plural(about.length, "big project that stood or had a contract by mid-2023", "big projects that stood or had contracts by mid-2023"), plants.length && plural(plants.length, "working factory or office", "working factories or offices"), ind && `${n0(ind.ac)} acres of industrial land on the map`].filter(Boolean);
   q.push({ id: "cause", ask: "What could be behind it?", state: causes.length ? "none" : "unknown", head: causes.length ? `${plural(causes.length, "possible cause")} within 5 km` : "No cause on record",
-    text: `${kind ? `${kind}: a new roof here averages ${n0(c.size)} sq m. ` : ""}${causes.length ? `Nearby, not proven: ${list(causes)}.` : "Nothing on our lists within 5 km explains it. Ask what brought people here."}${ind && ind.top.length && ind.top[0][1] >= ind.ac / 4 ? ` That includes ${ind.top[0][0]}, ${n0(ind.top[0][1])} acres.` : ""}`, on: kind ? `Roofs ${z}, projects Oct 2026, industrial land Dec 2026` : "Dec 2026" });
+    text: `${kind ? `${kind}: a new roof here averages ${n0(c.size)} sq m. ` : ""}${causes.length ? `Nearby, not proven: ${list(causes)}.` : "Nothing on our lists that stood by mid-2023 within 5 km explains it. Ask what brought people here."}${ind && ind.top.length && ind.top[0][1] >= ind.ac / 4 ? ` That includes ${ind.top[0][0]}, ${n0(ind.top[0][1])} acres.` : ""}`, on: kind ? `Roofs ${z}, projects Oct 2026, industrial land Dec 2026` : "Dec 2026" });
 
   // 3. Price
   const rate = x.rates && x.rates.g != null ? x.rates.g : null, ask = x.ask && x.ask[0];
@@ -75,7 +75,7 @@ export function caseOf(p, x, near, years) {
   if (lay >= 15 && by.growth.state === "good") clash.push(`Building is fast, and so is supply: ${n0(lay)} plot layouts in 14 weeks. You would be selling against all of them.`);
 
   /* The strongest reason not to buy here, worst first. */
-  const against = c.ever >= 15 ? `${c.ever}% of this square has been under water. A cheap plot may be cheap for that reason.`
+  const against = c.ever >= 15 ? `${c.ever}% of this square has been under water, counting rivers and lakes. A cheap plot may be cheap for that reason.`
     : risk.length > 1 ? `${risky}. Land like this can be hard to build on, or to sell.`
     : lay >= 15 ? `${n0(lay)} plot layouts were registered nearby in just 14 weeks. Too many plots can hold prices down for years.`
     : hope.length > made.length ? `More of the projects near here are on paper or stuck than on the ground.`

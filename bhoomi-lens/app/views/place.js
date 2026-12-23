@@ -1,9 +1,9 @@
 import { $, html, raw, day, n0, plural, rupee, km } from "../lib/util.js";
 import { next, load, store } from "../lib/data.js";
 import { wipe, bindWipes, tag, source, icon, CREDIT } from "./parts.js";
-import { whereabouts, placeRow, added3, flag, limitText, isFull, langBar, onLang } from "./next.js";
+import { whereabouts, placeRow, added3, flag, stretch, isFull, langBar, onLang } from "./next.js";
 import { caseOf, FOUR, ODDS4, FAST } from "../lib/case.js";
-import { decide, proOf, getBrief, setBrief } from "../lib/decide.js";
+import { decide, proOf, conOf, floodText, getBrief, setBrief } from "../lib/decide.js";
 import { t as T, say, lang } from "../lib/lang.js";
 
 /* Year each 50 m patch first filled with roofs, drawn over the photograph. */
@@ -72,18 +72,18 @@ export async function placeView(el, id) {
   /* The verdict and what sits behind it, redrawn when the plot size or language changes. */
   const verdict = () => {
     const brief = getBrief() || { use: "home", plot: 1200 }, d = decide(p, brief), use = brief.use || "home", plot = brief.plot || 1200, l = lang();
-    const con = d.worst ? say(d.worst, use, p) : l === "en" ? p.no : say(d.checks.find((c) => c.id === "land"), use, p);
+    const c0 = conOf(p, d), con = c0 ? say(c0, use, p) : l === "en" ? p.no : T("promise");
     return html`<div class="verdict ${d.v}">${flag(d.v, true)}<p>${T(d.v + "S")}</p></div>
       <p class="fr"><b>${T("why")}</b> ${l === "en" ? proOf(p, d, use) : say(d.best || d.good[0] || d.checks[0], use, p)}</p>
       <p class="fr con"><b>${T("but")}</b> ${con}</p>
-      ${d.top ? html`<p class="fr"><b>${T("money")}</b> ${limitText(d.top, p.s, plot)}.</p>
-        <div class="chips three" role="group" aria-label="Plot size">${[600, 1200, 2400].map((n) => html`<button type="button" class="chip" data-plot="${n}" aria-pressed="${plot === n}">${n0(n)} sq ft</button>`)}</div>` : html`<a class="link" href="#next-ask">Tell us your budget to see the most you should pay</a>`}
+      ${d.top ? html`<p class="fr"><b>${T("money")}</b> ${stretch(d.top, p.s, plot)}</p>
+        <div class="chips three" role="group" aria-label="Plot size">${[600, 1200, 2400].map((n) => html`<button type="button" class="chip" data-plot="${n}" aria-pressed="${plot === n}">${T("sqft", { n: n0(n) })}</button>`)}</div>` : html`<a class="link" href="#next-ask">Tell us your budget to see what it stretches to here</a>`}
       ${l !== "en" ? html`<p class="small soft">${T("promise")} ${T("deeper")}</p>` : ""}
-      <a class="btn go wide" href="#visit-${p.id}">${T("plan")}</a>
-      <div class="acts"><button class="btn" id="save" aria-pressed="false">${T("save")}</button><a class="btn" href="#report-${p.id}">${T("send")}</a><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=${p.y},${p.x}" target="_blank" rel="noopener noreferrer">Map</a></div>
-      <h2 style="margin-top:16px">Why we say ${{ go: "go", wait: "wait", skip: "skip" }[d.v]}</h2>
-      <ul class="rules">${[...d.bad, ...d.good, ...d.unknown].map((c) => html`<li class="${c.ok === false ? (c.stop ? "stop" : "no") : c.ok ? "ok" : "un"}"><i aria-hidden="true"></i><div><p><span class="vh">${c.ok === false ? "Failed: " : c.ok ? "Passed: " : "Not known: "}</span>${c.text}</p>${c.fix ? html`<p class="small soft">Would change if: ${c.fix.charAt(0).toLowerCase() + c.fix.slice(1)}</p>` : ""}</div></li>`)}</ul>
-      <p class="small soft">One failed check means wait. A serious one means skip. <a href="#tested">The rules, and how they did on the past</a></p>`;
+      <a class="btn wide${d.v === "skip" ? "" : " go"}" href="#visit-${p.id}">${T(d.v === "skip" ? "anyway" : "plan")}</a>
+      <div class="acts"><button class="btn" id="save" aria-pressed="false">${T("save")}</button><a class="btn" href="#report-${p.id}">${T("send")}</a><a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=${p.y},${p.x}" target="_blank" rel="noopener noreferrer">${T("map")}</a></div>
+      <h2 style="margin-top:16px">${T("why" + d.v)}</h2>
+      <ul class="rules">${[...d.bad, ...d.good, ...d.unknown].map((c) => html`<li class="${c.ok === false ? (c.stop ? "stop" : "no") : c.ok ? "ok" : "un"}"><i aria-hidden="true"></i><div><p><span class="vh">${c.ok === false ? "Failed: " : c.ok ? "Passed: " : "Open: "}</span>${say(c, use, p)}</p>${c.fix && l === "en" ? html`<p class="small soft">Would change if: ${c.fix.charAt(0).toLowerCase() + c.fix.slice(1)}</p>` : ""}</div></li>`)}</ul>
+      <p class="small soft">${l === "en" ? "One failed check means wait. A serious one means skip. A question mark decides nothing. " : ""}<a href="#tested">The rules, and how they did on the past</a></p>`;
   };
   const fold = (title, note, body, open) => html`<details class="fold" ${raw(open ? "open" : "")}><summary><span><b>${title}</b><span class="small soft">${note}</span></span>${icon("back")}</summary><div class="stack">${body}</div></details>`;
   const live = p.k && p.k.near;
@@ -104,7 +104,7 @@ export async function placeView(el, id) {
       <h3>Seen since ${years[last]}</h3><ul class="since">${since.map((s) => html`<li><time>${s[0]}</time><span>${s[1]}</span></li>`)}</ul>` : ""}`, !p.k)}
     ${cs ? fold("Six questions, in depth", "Growth, cause, price, supply, promises, land", html`<ul class="six">${cs.q.map((q) => html`<li class="${q.state}"><i aria-hidden="true"></i><div><p class="small soft">${q.ask}</p><h3><span class="vh">${{ good: "For: ", warn: "Caution: ", bad: "Against: ", unknown: "Not known: ", none: "" }[q.state]}</span>${q.head}</h3><p>${q.text}</p>${q.on ? html`<p class="small soft">As of: ${q.on}</p>` : ""}</div></li>`)}</ul>
       ${cs.clash.length ? html`<h3>Where the signs disagree</h3><ul class="stack">${cs.clash.map((c) => html`<li class="note">${c}</li>`)}</ul>` : ""}
-      <h3>The strongest case against</h3><p>${cs.against}</p>`) : ""}
+      <h3>What else could go wrong</h3><p>${cs.against}</p>${p.k.ck.length || floodText(p) ? html`<ul class="dots">${p.k.ck.map((c) => html`<li>${c.charAt(0).toUpperCase() + c.slice(1)}.</li>`)}${floodText(p) ? html`<li>${floodText(p)} ${source("https://datacatalog.worldbank.org/search/dataset/0067118", "World Bank, GAR Atlas")}</li>` : ""}</ul>` : ""}`) : ""}
     ${fold("Projects and registrations", near.length ? `${plural(near.length, "big project")} within 15 km` : "No big project within 15 km", html`
       ${near.length ? html`<ul class="stack">${near.slice(0, 5).map((o) => html`<li class="proj"><div class="row">${tag(o.q.s)}<span class="small soft num">${o.d < 1 ? "here" : `${Math.round(o.d)} km away`}</span></div><b>${o.q.n}</b><p class="small">${o.q.status}</p>${source(o.q.u)}</li>`)}</ul>` : html`<p>None of the ${n0(projects.length)} big projects on record is within 15 km. The building here has some other cause, so ask locally what it is.</p>`}
       <h3>On the RERA register</h3>${register(p, x, reg)}

@@ -4,6 +4,8 @@ import { queryKeys, score, spell, sound } from "../lib/sound.js";
 import { AREA, AREA_NAME, LOCAL, oneOf, count, plotSize, money, newPrice, perSqft, fees, rank, verdict, position, parseMessage, unitSize, odd, slips, sayLine, findState, officialRate, villageIndex, ASKED } from "../lib/quote.js";
 import { icon, source } from "./parts.js";
 import { openTable } from "./table.js";
+import { decide, getBrief, conOf } from "../lib/decide.js";
+import { km } from "../lib/util.js";
 
 const HOME = "Tamil Nadu";
 const fresh = () => ({ price: "", unit: "total", area: "", areaUnit: "sqft", village: null, street: null, place: "", other: "", otherUnit: "sqft", outside: false, state: "", district: "", town: "", sizes: {}, said: [], first: null, was: null, okay: "" });
@@ -122,7 +124,7 @@ export async function quoteView(el, arg) {
     book.ears.add(find); find();
   }
 }
-const pick = (v) => ({ office: v.office, id: v.id, name: v.name, english: v.english, district: v.district, median: v.median, streets: v.streets, since17: v.since17, since23: v.since23, officeName: v.officeName });
+const pick = (v) => ({ office: v.office, id: v.id, name: v.name, english: v.english, district: v.district, median: v.median, streets: v.streets, since17: v.since17, since23: v.since23, officeName: v.officeName, x: v.lon, y: v.lat });
 
 const stale = (el) => { turn++; hunt = null; const a = $("#answer", el); if (a) a.innerHTML = ""; };
 const STEADY = [["total", "whole plot"], ["sqft", "1 sq ft"], ["cent", "1 cent"], ["ground", "1 ground"], ["acre", "1 acre"], ["sqyd", "1 sq yard"], ["sqm", "1 sq m"]];
@@ -400,6 +402,7 @@ function moved(el) {
   const a = base ? position(w.ask / base) : null, b = base ? position(now.ask / base) : null;
   out.innerHTML = html`<p><b>${now.price === w.price ? "The price is the same." : `${big(by)} ${less ? "less" : "more"}${q.unit === "total" ? "" : ` ${oneOf(q.unit)}`}, ${less ? "down" : "up"} ${pct}%.`}</b> Read as ${big(now.price)}${q.unit === "total" ? " for the whole plot" : ` ${oneOf(q.unit)}`}.</p>
     <dl class="oldnew"><div><dt>Before</dt><dd>${w.ask ? html`${rupee(w.ask)} <small>a sq ft</small>` : html`${big(w.each)} <small>${oneOf(now.mine)}</small>`}</dd></div><div><dt>Now</dt><dd>${now.ask ? html`${rupee(now.ask)} <small>a sq ft</small>` : html`${big(now.each)} <small>${oneOf(now.mine)}</small>`}</dd></div></dl>
+    ${now.price < w.price ? html`<div class="sayit"><p class="small">Say this now</p><p class="line">If it can drop ${big(by)} in a minute, it can wait. Two sale deeds first, then we talk price.</p>${q.outside ? (facts?.states?.[q.state]?.hi ? html`<p class="local2" lang="hi">दाम अभी घट सकता है, तो रुक भी सकता है। पहले दो रजिस्ट्री दिखाइए, फिर दाम की बात।</p>` : "") : html`<p class="local2" lang="ta">விலை உடனே குறைகிறது என்றால், அவசரம் இல்லை. முதலில் இரண்டு கிரயப் பத்திரம் காட்டுங்கள், பிறகு விலை பேசலாம்.</p>`}</div>` : ""}
     ${b && now.ask >= base * 0.98 ? html`<p>${a.q === b.q ? `This did not move it to another part of the range. At ${times(now.ask / base)} times, it is still ${b.text}.` : `It moved in the range. It was ${a.text}. Now, at ${times(now.ask / base)} times, it is ${b.text}.`}</p>` : ""}
     ${q.first && q.first.price !== w.price ? html`<p class="small">Their first price was ${big(q.first.price)}.</p>` : ""}`.s;
 }
@@ -412,10 +415,11 @@ function refresh(el) {
   top.innerHTML = html`
     <div class="sum"><p><b>${big(a.price)}</b> ${q.unit === "total" ? "for" : `${oneOf(q.unit)}${a.size ? "," : ""}`} ${a.size ? count(q.areaUnit === "sqft" ? n0(a.size) : a.size, a.au) : ""}<br><span class="small">${spot() || "Place not known yet"}${hunt?.state === "switched" ? ". Set from the message." : ""}</span></p><button type="button" class="link" data-act="edit">Change</button></div>
     ${strange ? slipBox(a) : html`<div class="sayit"><p class="small">Say this</p><p class="line">${say.en}</p>${q.outside ? (hindi ? html`<p class="local2" lang="hi">${say.hi}</p>` : "") : html`<p class="local2" lang="ta">${say.ta}</p>`}</div>
+    ${strange ? "" : html`<div id="hot"></div>`}
     ${!a.ask && !a.each ? "" : html`<p class="figure"><b class="num">${a.ask ? rupee(a.ask) : big(a.each)}</b> <span>${a.ask ? "a sq ft" : oneOf(a.mine)}</span>${a.ask && a.each && a.mine !== "sqft" ? html`<span class="also num">${big(a.each)} ${oneOf(a.mine)}</span>` : ""}</p>`}
     ${q.was ? "" : html`<button type="button" class="link jump" data-act="moved">They changed the price</button>`}
     ${unitBox(a)}`}`.s;
-  replies(el);
+  replies(el); hotspot(el);
   for (const id of ["#compare", "#detail"]) if (strange) $(id, el).innerHTML = "";
   if (strange) { base = 0; return; }
   if (q.outside) elsewhere(el, a); else if (q.village) home(el, a); else { base = 0; $("#detail", el).innerHTML = payTN(a, 0).s; ask(el); }
@@ -443,6 +447,19 @@ function unitBox(a) {
     ${options.length ? html`<div class="sizes">${options.map((v) => html`<button type="button" class="btn" data-act="size" data-unit="${unit}" data-ft="${v}">${ft(v)}</button>`)}</div>` : ""}
     <div class="newrow field"><input id="ownsize" inputmode="decimal" aria-label="Size of one ${name} in sq ft" placeholder="Other size in sq ft"><button type="button" class="btn" data-act="own" data-unit="${unit}">Use it</button></div>
     ${s.src ? html`<p class="small">Source: ${source(...s.src)}</p>` : ""}</div>`;
+}
+
+/* If the plot sits in or beside a place we judge, that comes before any price. */
+async function hotspot(el) {
+  const box = $("#hot", el), mine = turn; if (!box) return;
+  let at = q.village && q.village.x ? [q.village.x, q.village.y] : null;
+  if (!at && q.outside && q.town) { const m = await import("./next.js"), hit = (await m.findTowns(q.town, 6).catch(() => [])).find((t) => t.s === q.state); if (hit) at = [hit.x, hit.y]; }
+  if (!at) { box.innerHTML = ""; return; }
+  const D = await next("places").catch(() => null); if (!D || mine !== turn && !box.isConnected) return;
+  const [k, p] = D.places.map((o) => [km(at, [o.x, o.y]), o]).sort((a, b) => a[0] - b[0])[0];
+  if (k > 4.5) { box.innerHTML = ""; return; }
+  const d = decide(p, getBrief()), con = conOf(p, d);
+  box.innerHTML = html`<div class="hot ${d.v}"><p><span class="flag ${d.v}">${{ go: "Go and look", wait: "Wait", skip: "Skip" }[d.v]}</span> <b>${k < 1.5 ? `Our answer for ${p.n}` : `Our answer for ${p.n}, ${Math.round(k)} km from there`}</b></p><p>${con ? con.text : p.no}</p><a class="link" href="#place-${p.id}">See why</a></div>`.s;
 }
 
 function replies(el) {
@@ -483,7 +500,9 @@ async function home(el, a) {
   const others = hunt?.state === "found" ? hunt.others.filter((o) => o.id !== v.id || o.office !== v.office) : [];
   if (!a.ask) { box.innerHTML = `<p>Enter the plot size to compare it with the official rate.</p>`; return; }
   const head = g.code === "below" ? "This is below the official rate. Ask why before anything else." : g.code === "at" ? "This is about the official rate." : `This quote is ${times(g.ratio)} times the official rate.`;
+  const gap = g.code === "above" && !q.street ? position(a.ask / typical).q : null;
   box.innerHTML = html`<h2>${head}</h2>
+    ${gap == null ? "" : html`<p><b>${gap === 0 ? "That is a small gap for an asking price here." : gap === 3 ? "That is a bigger gap than most sellers ask." : "That gap is ordinary for an asking price in Tamil Nadu, so it is not proof of a mad price."}</b></p>`}
     <p>${q.street ? `The official rate for ${q.street.label}` : `The typical official rate in ${nameOf(v)}`} is <b class="num">${rupee(official)} a sq ft</b>, or ${perUnit(official)}.</p>
     ${others.length ? html`<div class="row samename">${hunt.parts ? html`<span class="small">The register splits this place into parts. This is the largest.</span>` : html`<span class="small">There ${others.length > 1 ? "are other places" : "is another place"} with this name.</span>`}<button type="button" class="link" data-act="others">Choose a different one</button></div>` : hunt?.state === "found" && !hunt.done ? html`<p class="small soft">Still checking for another place with this name.</p>` : ""}
     <ul class="dots means">${g.code === "below" ? html`<li>You would still pay stamp duty on the higher official value.</li><li>A price this low can point to a dispute, a wrong land type or a plot that can't be registered.</li>`
@@ -504,7 +523,7 @@ const unknownBox = () => html`<div class="unknown stack"><h2>Nobody can show you
 function payTN(a, official) {
   const f = a.area && a.total ? fees(a.total, official * a.area) : null;
   return html`<section class="pad stack">${unknownBox()}
-    ${f ? html`<h3>What you would pay on top</h3><dl class="figures"><div><dt>Stamp duty, 7%</dt><dd>${big(f.stamp)}</dd></div><div><dt>Registration, 4%</dt><dd>${big(f.registration)}</dd></div></dl>
+    ${f ? html`<h3>What you would pay on top, about</h3><p class="small">Worked out at 7% and 4%, the rates Tamil Nadu has long charged. We could not confirm them for today, so check before you pay.</p><dl class="figures"><div><dt>Stamp duty, 7%</dt><dd>${big(f.stamp)}</dd></div><div><dt>Registration, 4%</dt><dd>${big(f.registration)}</dd></div></dl>
       <p>Together ${big(f.total)}, charged on ${f.onOfficial ? "the official value because it is higher than the price" : official ? "the price, because it is higher than the official value" : "the price, or on the official value if that is higher"}. All in, ${big(a.total + f.total)}. A woman buying a plot worth up to ₹10 lakh pays 3% registration instead of 4%.</p>` : ""}</section>`;
 }
 
